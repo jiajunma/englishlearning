@@ -82,5 +82,443 @@
     "title": "The Jungle Book",
     "url": "https://www.gutenberg.org/ebooks/236",
     "sha256": "571353c4c69d127020fb16cd6a566f1d80101bc0fc3cf2b0c2ea5678bf4c769f"
+  },
+  "1605": {
+    "author": "James Stephens",
+    "title": "The Crock of Gold",
+    "url": "https://www.gutenberg.org/ebooks/1605",
+    "sha256": "100a3690062ebaf59f03b8b9298cc05db970924be57ec42585eb8a0031df859e"
+  },
+  "146": {
+    "author": "Frances Hodgson Burnett",
+    "title": "A Little Princess",
+    "url": "https://www.gutenberg.org/ebooks/146",
+    "sha256": "004c4e47ab69973d8e8b164e950b9d77fd605a4ee8a42ce6a87fe42ab4c9fe21"
+  },
+  "141": {
+    "author": "Jane Austen",
+    "title": "Mansfield Park",
+    "url": "https://www.gutenberg.org/ebooks/141",
+    "sha256": "b34723544dbe8185e786d0fdd47e42e7e1ac4265b84141e31ca260c1e36b68d8"
+  },
+  "520": {
+    "author": "L. Frank Baum",
+    "title": "The Life and Adventures of Santa Claus",
+    "url": "https://www.gutenberg.org/ebooks/520",
+    "sha256": "8e33fdafbae73db5586e4bb6ec40a082a0b33b744aed99bbd79cafab9935f677"
+  },
+  "479": {
+    "author": "Frances Hodgson Burnett",
+    "title": "Little Lord Fauntleroy",
+    "url": "https://www.gutenberg.org/ebooks/479",
+    "sha256": "c0cabbd64dfc4ea7db8ed67af06f9d66747118a2a7eeeafa08ef537671a2fcc7"
+  },
+  "24409": {
+    "author": "A. S. Packard",
+    "title": "Our Common Insects",
+    "url": "https://www.gutenberg.org/ebooks/24409",
+    "sha256": "3c79fc8c5211717825b6cf26bb1cc35d423db611950ffa1d9d0dcd385ca66460"
+  },
+  "45": {
+    "author": "L. M. Montgomery",
+    "title": "Anne of Green Gables",
+    "url": "https://www.gutenberg.org/ebooks/45",
+    "sha256": "89a5e9fb2e0bb44562a969785385366f94e1da736aebee7d9cdf459eb0b5f9f6"
+  },
+  "2005": {
+    "author": "P. G. Wodehouse",
+    "title": "Piccadilly Jim",
+    "url": "https://www.gutenberg.org/ebooks/2005",
+    "sha256": "e50e88a196e45b29324833477c71c2d204f867ced1f9d9465cd685e00ff9345c"
+  },
+  "1154": {
+    "author": "Hugh Lofting",
+    "title": "The Voyages of Doctor Dolittle",
+    "url": "https://www.gutenberg.org/ebooks/1154",
+    "sha256": "c1d6c1e67ab0e490efb1f499ce61964af43e25378a4fa0f083cf07c6acec0c15"
+  },
+  "5230": {
+    "author": "H. G. Wells",
+    "title": "The Invisible Man: A Grotesque Romance",
+    "url": "https://www.gutenberg.org/ebooks/5230",
+    "sha256": "28c70e3809ce945efbe5f8681532916a2c4253fee5cca6e1a191707af22280d3"
+  },
+  "325": {
+    "author": "George MacDonald",
+    "title": "Phantastes: A Faerie Romance for Men and Women",
+    "url": "https://www.gutenberg.org/ebooks/325",
+    "sha256": "0c2e1727d889006cae20f37284f6c9c71d64d808f36d92aeeb3dc83cfb4bd1ec"
+  },
+  "2226": {
+    "author": "Rudyard Kipling",
+    "title": "Kim",
+    "url": "https://www.gutenberg.org/ebooks/2226",
+    "sha256": "5977aca9cd4cf48e9ab35d13e0241a40ab3c984ad1840d64cc210da63dfa56da"
+  },
+  "139": {
+    "author": "Arthur Conan Doyle",
+    "title": "The Lost World",
+    "url": "https://www.gutenberg.org/ebooks/139",
+    "sha256": "9fa6ee046745c09b5077f68c232f210ac672196d27e25b1aca13dbc643805c65"
+  },
+  "1013": {
+    "author": "H. G. Wells",
+    "title": "The First Men in the Moon",
+    "url": "https://www.gutenberg.org/ebooks/1013",
+    "sha256": "cbda0134b58a4aa0bfeba6886e71eae5c4080b720edfdc2d9f6e6d0ea6a238c4"
+  },
+  "5343": {
+    "author": "L. M. Montgomery",
+    "title": "Rainbow Valley",
+    "url": "https://www.gutenberg.org/ebooks/5343",
+    "sha256": "f056b035e896af7dc3c368bc4755c914384dd1c834561f033ee974e778584701"
+  },
+  "1400": {
+    "author": "Charles Dickens",
+    "title": "Great Expectations",
+    "url": "https://www.gutenberg.org/ebooks/1400",
+    "sha256": "9a637118af8e953e9764ec603d9b0a032883384d465acac2e27966a80cf1c6f8"
+  },
+  "861": {
+    "author": "John M. Bacon",
+    "title": "The Dominion of the Air: The Story of Aerial Navigation",
+    "url": "https://www.gutenberg.org/ebooks/861",
+    "sha256": "ca1213d7db793067ea6e61c0c85edf32e6befe7af3eef5fb807f077828071373"
+  },
+  "271": {
+    "author": "Anna Sewell",
+    "title": "Black Beauty",
+    "url": "https://www.gutenberg.org/ebooks/271",
+    "sha256": "493a70f2cd5580db12ba0bfee8d8fe74daa578f927c3db81afe285b31391d5a5"
+  },
+  "1227": {
+    "author": "Charles Darwin",
+    "title": "The Expression of the Emotions in Man and Animals",
+    "url": "https://www.gutenberg.org/ebooks/1227",
+    "sha256": "91b78b5f0ce6b7c3142ed3c9f0b3c8e13d7b41f8d3d10a70282cde56f283e5bd"
+  },
+  "16": {
+    "author": "J. M. Barrie",
+    "title": "Peter Pan",
+    "url": "https://www.gutenberg.org/ebooks/16",
+    "sha256": "6b08714281fe38266a756741e4c62915cda7536c2f78cca501f7fd53f3f445ae"
+  },
+  "2701": {
+    "author": "Herman Melville",
+    "title": "Moby Dick; Or, The Whale",
+    "url": "https://www.gutenberg.org/ebooks/2701",
+    "sha256": "b5e88b71a1cda068e9ab1d94344c9d932338ba6da1a66def97a1aecd9cfcc87d"
+  },
+  "1184": {
+    "author": "Alexandre Dumas",
+    "title": "The Count of Monte Cristo",
+    "url": "https://www.gutenberg.org/ebooks/1184",
+    "sha256": "99245b8f3f6b637a3670d37305bb1ba52003f05797b6638571562999fd623f9c"
+  },
+  "174": {
+    "author": "Oscar Wilde",
+    "title": "The Picture of Dorian Gray",
+    "url": "https://www.gutenberg.org/ebooks/174",
+    "sha256": "38f36b510417177aa87a6a24c968e3ec63a447b7df36a9c1a7c5a3f2d9e51547"
+  },
+  "16389": {
+    "author": "Elizabeth Von Arnim",
+    "title": "The Enchanted April",
+    "url": "https://www.gutenberg.org/ebooks/16389",
+    "sha256": "d2d5a31f295361fb742f44729d3de6082cd7bff742a0484cd178731d66ef8370"
+  },
+  "18614": {
+    "author": "Elizabeth Lewis",
+    "title": "At the Back of the North Wind",
+    "url": "https://www.gutenberg.org/ebooks/18614",
+    "sha256": "0c033a69fe17d4ccde7b3e4843c0345c25fd1362682060f0491be004dbbb127e"
+  },
+  "37532": {
+    "author": "Elizabeth W. Grierson",
+    "title": "The Scottish Fairy Book",
+    "url": "https://www.gutenberg.org/ebooks/37532",
+    "sha256": "93df79b60647f1d3c264d55513542c442d2260e2b3086aa665dc31e732a33ab3"
+  },
+  "46": {
+    "author": "Charles Dickens",
+    "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
+    "url": "https://www.gutenberg.org/ebooks/46",
+    "sha256": "8c36b93723d454982df045ec0efdf2664e5a48e6b5e2f670e883575f75ad0cc8"
+  },
+  "420": {
+    "author": "L. Frank Baum",
+    "title": "Dorothy and the Wizard in Oz",
+    "url": "https://www.gutenberg.org/ebooks/420",
+    "sha256": "3772b95e863dfeed32e8cb79d07494314e9ce12da99ee0f16a6e455e04628ffe"
+  },
+  "17314": {
+    "author": "E. Nesbit",
+    "title": "Five Children and It",
+    "url": "https://www.gutenberg.org/ebooks/17314",
+    "sha256": "a9c2ee0019bbb010939a81e4c75208c6f51255fc3017fa843dbbf69765f05cdb"
+  },
+  "54": {
+    "author": "L. Frank Baum",
+    "title": "The Marvelous Land of Oz",
+    "url": "https://www.gutenberg.org/ebooks/54",
+    "sha256": "48e4dd66643ab160d986562d635b18aa4b8f3dc6d7d47d2796c108c2c8b60759"
+  },
+  "950": {
+    "author": "Victor Appleton",
+    "title": "Tom Swift and His Electric Runabout; Or, The Speediest Car on the Road",
+    "url": "https://www.gutenberg.org/ebooks/950",
+    "sha256": "8c5469d38d01d6eaad93f4eb0258987c58d75e4d5811fa5c0206c1dcf3957f25"
+  },
+  "701": {
+    "author": "John Ruskin",
+    "title": "The King of the Golden River",
+    "url": "https://www.gutenberg.org/ebooks/701",
+    "sha256": "b84fd10535034caf43198e0c00baadb59ddaa8cdacb921c490b0d2452d509a4c"
+  },
+  "13649": {
+    "author": "Edward Lear",
+    "title": "Laughable Lyrics",
+    "url": "https://www.gutenberg.org/ebooks/13649",
+    "sha256": "f16a1725b39664ec6764ae7770f1588c5d05a270f41f7ae6b25d2a3e6ac04ba2"
+  },
+  "1916": {
+    "author": "Nathaniel Hawthorne",
+    "title": "The Great Stone Face, and Other Tales of the White Mountains",
+    "url": "https://www.gutenberg.org/ebooks/1916",
+    "sha256": "8f4f93f1cf3f563b68accc4c655aa0d22f7bfdeedad055dcff5eb9e8ee587260"
+  },
+  "1467": {
+    "author": "Charles Dickens",
+    "title": "Some Christmas Stories",
+    "url": "https://www.gutenberg.org/ebooks/1467",
+    "sha256": "07aa52e643a11c45ba8e229bddc948e679f9d1bb5d626fea8c69703431f28413"
+  },
+  "16643": {
+    "author": "Ralph Waldo Emerson",
+    "title": "Essays by Ralph Waldo Emerson",
+    "url": "https://www.gutenberg.org/ebooks/16643",
+    "sha256": "bd1e8cd9feb2c331b560dbb254cde873cb3db4b5d5464996d98f6e43649ad1e1"
+  },
+  "425": {
+    "author": "Robert Louis Stevenson",
+    "title": "Familiar Studies of Men and Books",
+    "url": "https://www.gutenberg.org/ebooks/425",
+    "sha256": "acdb3063afc277142a818bf6be6900d8f627cc068741624abe2e8533cef1a0bd"
+  },
+  "1695": {
+    "author": "G. K. Chesterton",
+    "title": "The Man Who Was Thursday: A Nightmare",
+    "url": "https://www.gutenberg.org/ebooks/1695",
+    "sha256": "16fde29acf764ba5742fd5db8833f424b6b89c0f6e282d518f6c626006faf6e1"
+  },
+  "1322": {
+    "author": "Walt Whitman",
+    "title": "Leaves of Grass",
+    "url": "https://www.gutenberg.org/ebooks/1322",
+    "sha256": "77c066a8774e2b04d8bfbc570d9aa5131410355cd6062ab5962ac773240f3140"
+  },
+  "2892": {
+    "author": "James Stephens",
+    "title": "Irish Fairy Tales",
+    "url": "https://www.gutenberg.org/ebooks/2892",
+    "sha256": "bd0788bb5b3ed758ba3bc470eff6ae25163a2d365ced04dd6ed37b581564573d"
+  },
+  "1327": {
+    "author": "Elizabeth Von Arnim",
+    "title": "Elizabeth and Her German Garden",
+    "url": "https://www.gutenberg.org/ebooks/1327",
+    "sha256": "21ddf2b6623e685d2378aa1c0948cb4cd4f89fb2173595d3e8a73a6b075142c4"
+  },
+  "100": {
+    "title": "The Complete Works of William Shakespeare",
+    "author": "William Shakespeare",
+    "url": "https://www.gutenberg.org/ebooks/100",
+    "sha256": "eb61e33cab23dbe712ad57091ded6c7292ba91ac3bb2764f51a3223ec0068fe5"
+  },
+  "28553": {
+    "author": "Archibald Williams",
+    "title": "How it Works",
+    "url": "https://www.gutenberg.org/ebooks/28553",
+    "sha256": "f87350280ed9f5c7dff3b85d377082f4c2c3456bcb05361c2ce6115c5259298a"
+  },
+  "2781": {
+    "author": "Rudyard Kipling",
+    "title": "Just so stories",
+    "url": "https://www.gutenberg.org/ebooks/2781",
+    "sha256": "92de2f58f18955871b7be4c162e17bf7724aeb42f3e995af1fdb0d19333a8744"
+  },
+  "242": {
+    "author": "Willa Cather",
+    "title": "My Ántonia",
+    "url": "https://www.gutenberg.org/ebooks/242",
+    "sha256": "d078445e530bad6c0b1f33bd23a71a2f6fa717e8b30a57b9343a01c8510533c5"
+  },
+  "47961": {
+    "author": "Edwin Tenney Brewster",
+    "title": "Natural Wonders",
+    "url": "https://www.gutenberg.org/ebooks/47961",
+    "sha256": "70db429d98fcceb3a69926c0de1874b59de7a3860df1071bda02de7817e6ee42"
+  },
+  "697": {
+    "author": "George MacDonald",
+    "title": "The Light Princess",
+    "url": "https://www.gutenberg.org/ebooks/697",
+    "sha256": "f2c2e93ffed9b7762111d6f727a4ffef641eafbd7453347f475d34d610da8567"
+  },
+  "8164": {
+    "author": "P. G. Wodehouse",
+    "title": "My man Jeeves",
+    "url": "https://www.gutenberg.org/ebooks/8164",
+    "sha256": "e8fff3273914c243fb8c0d35513e4397df4f64bf438e92c173d3ae13b000adb7"
+  },
+  "74": {
+    "author": "Mark Twain",
+    "title": "The Adventures of Tom Sawyer, Complete",
+    "url": "https://www.gutenberg.org/ebooks/74",
+    "sha256": "74d77384b123a6360db9ab58463cff8b38df8525fbdc6000c81ee388e1f3cf10"
+  },
+  "103": {
+    "author": "Jules Verne",
+    "title": "Around the World in Eighty Days",
+    "url": "https://www.gutenberg.org/ebooks/103",
+    "sha256": "6f608ea2da50caf73245ad2996e4ee3c02ef1aa2152f7fcfe209df9aa39e7512"
+  },
+  "501": {
+    "author": "Hugh Lofting",
+    "title": "The Story of Doctor Dolittle",
+    "url": "https://www.gutenberg.org/ebooks/501",
+    "sha256": "be531c434149cb3a162d0c0030de47de4766b624988ee752d350c4bcd2c87f77"
+  },
+  "94": {
+    "author": "Willa Cather",
+    "title": "Alexander's Bridge",
+    "url": "https://www.gutenberg.org/ebooks/94",
+    "sha256": "a8cd699f418985d8d72075e1e2655cea8305fba312ccfe8e01a160d991a48b1b"
+  },
+  "83": {
+    "author": "Jules Verne",
+    "title": "From the Earth to the moon; and, round the moon",
+    "url": "https://www.gutenberg.org/ebooks/83",
+    "sha256": "6d87062870643bf9364d09f5c6b37ce53dab524501041d87e7d83a2e1b2f744d"
+  },
+  "1342": {
+    "author": "Jane Austen",
+    "title": "Pride and Prejudice",
+    "url": "https://www.gutenberg.org/ebooks/1342",
+    "sha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883"
+  },
+  "1837": {
+    "author": "Mark Twain",
+    "title": "The Prince and the Pauper",
+    "url": "https://www.gutenberg.org/ebooks/1837",
+    "sha256": "fea44db55e86147d3708216d72d4be58f1869fb6a73cc371d51877d49745bfb8"
+  },
+  "1934": {
+    "author": "William Blake",
+    "title": "Songs of Innocence and of Experience",
+    "url": "https://www.gutenberg.org/ebooks/1934",
+    "sha256": "a5b76d4de22f42e1bf40f08256a329728f4cb7ad18d6581709aa7a9683c5e455"
+  },
+  "27455": {
+    "author": "Allen Chapman",
+    "title": "The Radio Boys at the Sending Station; Or, Making Good in the Wireless Room",
+    "url": "https://www.gutenberg.org/ebooks/27455",
+    "sha256": "c6adc56511cead830ee8552525f9f0f5e22e74811c8a70b6889899a4058f2113"
+  },
+  "2020": {
+    "title": "Tarzan the Terrible",
+    "author": "Edgar Rice Burroughs",
+    "url": "https://www.gutenberg.org/ebooks/2020",
+    "sha256": "4df23c5ae029a3c95f978e0a4bdfddfabcfec5a0654844a9462a479fb533ab79"
+  },
+  "2097": {
+    "author": "Arthur Conan Doyle",
+    "title": "The Sign of the Four",
+    "url": "https://www.gutenberg.org/ebooks/2097",
+    "sha256": "4cdea89cf6cd2567a556d0e6901edb89949dd79e200dbaf4ced4cabf1d5d2c26"
+  },
+  "21": {
+    "author": "Aesop",
+    "title": "Three hundred Aesop’s fables",
+    "url": "https://www.gutenberg.org/ebooks/21",
+    "sha256": "48f2d310226e175250988747ba4c81ff832a218b83c141b38c6dc047a25c1958"
+  },
+  "708": {
+    "author": "George MacDonald",
+    "title": "The Princess and the Goblin",
+    "url": "https://www.gutenberg.org/ebooks/708",
+    "sha256": "43cc3c6340309250f6d06f634a6ae3b90e57bfc966065dee4d460fec5dd97f14"
+  },
+  "24737": {
+    "author": "Padraic Colum",
+    "title": "The Children of Odin: The Book of Northern Myths",
+    "url": "https://www.gutenberg.org/ebooks/24737",
+    "sha256": "530b56ba38d9c1fdc31652ec73665afeacfda7e6d9514cf8977171873a04508c"
+  },
+  "2274": {
+    "author": "Arnold Bennett",
+    "title": "How to Live on 24 Hours a Day",
+    "url": "https://www.gutenberg.org/ebooks/2274",
+    "sha256": "9b82d3168c476d0b5238768555ebd50a3cc7bbf199927e6f065d35a650ebfa16"
+  },
+  "25519": {
+    "author": "L. Frank Baum",
+    "title": "Little Wizard Stories of Oz",
+    "url": "https://www.gutenberg.org/ebooks/25519",
+    "sha256": "ef65cda1d1576b8bd0641295c3cb123dd95400f0c578f6dc2566bd32620819d8"
+  },
+  "76": {
+    "author": "Mark Twain",
+    "title": "Adventures of Huckleberry Finn",
+    "url": "https://www.gutenberg.org/ebooks/76",
+    "sha256": "d617a37aa7ae1e1a93dcde2634db2bccb86824e31e29a55230bdbf77d6872d59"
+  },
+  "11639": {
+    "title": "Figures of Earth: A Comedy of Appearances",
+    "author": "James Branch Cabell",
+    "url": "https://www.gutenberg.org/ebooks/11639",
+    "sha256": "8c2341283780319af80bd52678385280d374abb733b310b42bec5bbf10a4569f"
+  },
+  "1661": {
+    "author": "Arthur Conan Doyle",
+    "title": "The Adventures of Sherlock Holmes",
+    "url": "https://www.gutenberg.org/ebooks/1661",
+    "sha256": "922e2a12ccb43a4c9544c260b2166c6ad2097aeb5957faeee113f173bb857cd0"
+  },
+  "730": {
+    "author": "Charles Dickens",
+    "title": "Oliver Twist",
+    "url": "https://www.gutenberg.org/ebooks/730",
+    "sha256": "6c37f41a8a253e95eba0f990f61cf60ac2e6d625c306c13027672d67885a6b6a"
+  },
+  "14883": {
+    "author": "Martha Finley",
+    "title": "Grandmother Elsie",
+    "url": "https://www.gutenberg.org/ebooks/14883",
+    "sha256": "8cd7f485819f04a1a2be6aaeef8f444841aeef7b38522ab0ddcc1b47a2ea47db"
+  },
+  "120": {
+    "author": "Robert Louis Stevenson",
+    "title": "Treasure Island",
+    "url": "https://www.gutenberg.org/ebooks/120",
+    "sha256": "5bc08275eacea8640b1aa185c645283bb8c564d7b23df6b03437d229b4fc6ebd"
+  },
+  "1260": {
+    "author": "Charlotte Brontë",
+    "title": "Jane Eyre: An Autobiography",
+    "url": "https://www.gutenberg.org/ebooks/1260",
+    "sha256": "13414dee2951c3ee731d76d2ffd822016b2479c892162760c5d0eb2aa5fa7631"
+  },
+  "201": {
+    "title": "Flatland: A Romance of Many Dimensions",
+    "author": "Edwin Abbott Abbott",
+    "url": "https://www.gutenberg.org/ebooks/201",
+    "sha256": "03dd4508636e44ab9b37efda856745545f22ea5ace95e2eb16c3ef50307cd9f7"
+  },
+  "8130": {
+    "title": "Glimpses of Unfamiliar Japan: First Series",
+    "author": "Lafcadio Hearn",
+    "url": "https://www.gutenberg.org/ebooks/8130",
+    "sha256": "195a8ca4775ccebe7c3863cf8758523ef118c902d2f65177272b5d9a9c178447"
   }
 }

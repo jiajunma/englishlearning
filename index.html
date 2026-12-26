@@ -65,7 +65,7 @@ svg.sketch{display:block;width:180px;max-width:90%;height:auto;margin:-17px auto
 .unitRow progress{width:100%}.unitRow span:last-child{text-align:right;font-weight:400}.report{margin:30px 0}
 @media(max-width:550px){.units{grid-template-columns:auto minmax(0,1fr);gap:8px;font-size:14px}.units progress{grid-column:1/-1;width:100%}.unitRow{font-size:14px;gap:8px}}
 nav{gap:16px;flex-wrap:wrap}
-@media(max-width:950px){header{flex-wrap:wrap}header nav{order:3;width:100%;justify-content:space-between}}
+@media(max-width:1040px){header{flex-wrap:wrap}header nav{order:3;width:100%;justify-content:space-between}}
 @media(max-width:580px){header nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px}nav button{font-size:14px}}
 h1{font-size:clamp(32px,8vw,76px);overflow-wrap:anywhere}
 </style>
@@ -493,6 +493,634 @@ nine|naɪn|one more than eight|Ninety times nine!
 wall|wɔːl|a tall barrier made of brick or stone|He has flown over the wall!
 wait|weɪt|stay until something happens|Wait a minute!
 asleep|əˈsliːp|sleeping|He is asleep.
+bear|beə|a large furry animal with strong paws|he could see the Bear was angry.
+chicken|ˈtʃɪkɪn|a farm bird or its meat|The chicken was tough
+coat|kəʊt|a piece of clothing worn over other clothes|But where did you get that coat?
+corn|kɔːn|a plant with yellow grains|The seed corn was given me.
+cow|kaʊ|a large farm animal that gives milk|Why does a cow have horns?
+doll|dɒl|a toy that looks like a person|This will be my last doll.
+goodbye|ˌɡʊdˈbaɪ|what you say when you leave|Goodbye to-day,
+ground|ɡraʊnd|the surface beneath your feet|You are on safe ground.
+kitty|ˈkɪti|a little cat or a name for one|Kitty, can you play chess?
+party|ˈpɑːti|a time to celebrate with others|Now we will begin the party.
+Santa Claus|ˌsæntə ˈklɔːz|a Christmas gift giver in stories|But when many years had rolled away Santa Claus grew old.
+stick|stɪk|a thin piece of wood|Let me give you your stick.
+street|striːt|a road with buildings along it|And sell them in the street.
+number|ˈnʌmbə|tells us how many|Eyes seven in number on each side.
+part|pɑːt|one piece of a whole|It was part of his trade.
+than|ðæn|links two things we compare|She did more than look.
+America|əˈmerɪkə|a name often used for the United States|Why are you going to America?
+animal|ˈænɪməl|a living thing like a dog or a bird|What is this animal?
+even|ˈiːvən|adds surprise or emphasis|I won’t even look at you.
+follow|ˈfɒləʊ|go after someone|But I did not follow him.
+form|fɔːm|the shape of something|Form is much, but size is nothing.
+land|lænd|ground or a country|He was born in the land.
+point|pɔɪnt|the main idea|Can't you tell me the point?
+sentence|ˈsentəns|words that express a complete thought|I didn’t finish my sentence.
+set|set|put or get something into a position|I want to be set right.
+spell|spel|say or write the letters of a word|And yet she could spell her own name.
+things|θɪŋz|objects or ideas|How will we give the things?
+above|əˈbʌv|higher than|It’s just above our room.
+add|æd|put something more in|I had nothing to add.
+along|əˈlɒŋ|following a line or path|The little feet along the floor.
+begin|bɪˈɡɪn|start|Go back and begin it, child.
+being|ˈbiːɪŋ|the ing form of be|I like being myself.
+below|bɪˈləʊ|lower than|Here below our feet is a world.
+country|ˈkʌntri|an area of land|This is my lake country.
+earth|ɜːθ|the planet we live on|I was drawing near the earth.
+enough|ɪˈnʌf|as much as needed|Oh, she can talk fast enough.
+example|ɪɡˈzɑːmpəl|something that shows how to do something|Your example would go a long way.
+group|ɡruːp|people or things together|Of that group I was one.
+high|haɪ|a long way up|It was a high, big room.
+Indian|ˈɪndiən|from India|The Indian elephant is known sometimes to weep.
+miss|mɪs|feel sad that someone is away|And I shall miss them all.
+plant|plɑːnt|put in soil to grow|I’ll plant them for thee myself.
+seem|siːm|appear to be|How happy those children seem together!
+sometimes|ˈsʌmtaɪmz|on some days or at some times|Sometimes I do still.
+state|steɪt|the way something is|This must be his state.
+thought|θɔːt|past of think|I only said I thought so.
+while|waɪl|a short time|In a little while we go!
+across|əˈkrɒs|from one side to the other|Can you get across?
+against|əˈɡenst|in opposition to|How he stood up against us!
+area|ˈeəriə|a part of a place|The area before the house was paved with clam-shells.
+become|bɪˈkʌm|become of means happen to|What was to become of her?
+body|ˈbɒdi|all the physical parts of a person or animal|But it is not in my body.
+certain|ˈsɜːtən|sure|Of that I am certain.
+color|ˈkʌlə|red or blue, for example|What color do you like best?
+complete|kəmˈpliːt|with nothing missing|The table was just complete then.
+covered|ˈkʌvəd|had something all over it|Will Moscow be covered with snow?
+didn't|ˈdɪdənt|did not|I didn’t like it a bit.
+during|ˈdjʊərɪŋ|while something was happening|What happened during the night?
+figure|ˈfɪɡə|the shape of a person|Then he turned to the still figure in the chair.
+happened|ˈhæpənd|took place|And this was how it happened.
+himself|hɪmˈself|the same boy or man|He has had children himself.
+however|haʊˈevə|but even so|However, I know my name now.
+hundred|ˈhʌndrəd|ten groups of ten|A hundred will do.
+I'll|aɪl|I will|I’ll use it if I can.
+low|ləʊ|softly or not very high|Speak low, and tell me all about it.
+map|mæp|a drawing that shows where places are|I asked, pointing to the map.
+mark|mɑːk|show with a sign|Thus would she mark her disapproval.
+measure|ˈmeʒə|find out how big something is|This is easy to measure.
+north|nɔːθ|the direction opposite south|I am the North Wind!
+notice|ˈnəʊtɪs|see or become aware of|Did you notice the soil?
+numeral|ˈnjuːmərəl|a sign for a number, like 5|I can make nothing of their numeral system.
+order|ˈɔːdə|things arranged in the right way|Order is the first law.
+passed|pɑːst|went by or through|So they all passed in together.
+pattern|ˈpætən|a design with repeated parts|Is its pattern strange to you?
+piece|piːs|a single part of something|Smart piece of work that!
+problem|ˈprɒbləm|something to work out|The problem is solved.
+products|ˈprɒdʌkts|things that are made|What are your products?
+pulled|pʊld|moved something towards you|He pulled off his shoes.
+questions|ˈkwestʃənz|things you ask|I will answer your questions.
+reached|riːtʃt|got to|But how have they reached it?
+remember|rɪˈmembə|keep in your mind|You were in it, I remember.
+rock|rɒk|a large stone|It is a rock.
+seen|siːn|a form of see|That they could not be seen.
+several|ˈsevrəl|more than two but not many|He said several things like that.
+since|sɪns|from a time in the past|Anything new since we left?
+south|saʊθ|the direction opposite north|The South is not my country.
+space|speɪs|room for something|He scrutinised the apparently empty space keenly.
+step|step|one movement of a foot|She could not move a step.
+toward|təˈwɔːd|in the direction of|This was toward the end of summer.
+travel|ˈtrævəl|go from place to place|Will it travel to Benares?
+unit|ˈjuːnɪt|one part of a larger group|Selenites—each is a perfect unit in a world machine.
+usually|ˈjuːʒuəli|most of the time|They usually slept in the same room.
+vowel|ˈvaʊəl|a letter such as a, e, i, o or u|What a difference a vowel makes!
+war|wɔː|fighting between countries or groups|But the war was not pushed.
+waves|weɪvz|moving ridges of water|The waves washed it up on shore.
+whole|həʊl|all of something|I told her the whole story.
+able|ˈeɪbəl|able to means can|As fast as he was able.
+ago|əˈɡəʊ|before now|I grew up long ago.
+among|əˈmʌŋ|in a group of|We only speak of it among friends.
+base|beɪs|a starting point or support|This spoon is first base.
+became|bɪˈkeɪm|past of become|And what became of them?
+brought|brɔːt|past of bring|What brought you back?
+building|ˈbɪldɪŋ|a structure such as a house|In any particular style of building?
+built|bɪlt|past of build|I shall have built my monument!
+carefully|ˈkeəfəli|with close attention|Now, good people, observe me carefully.
+check|tʃek|stop or look over something|Do not check yourself.
+circle|ˈsɜːkəl|move around|Then circle 'round them and come back again.
+class|klɑːs|a group of pupils|Just the girls in our class.
+common|ˈkɒmən|seen or found often|Such things are not common.
+contain|kənˈteɪn|have something inside|And what did the letter contain?
+correct|kəˈrekt|fix a mistake|I want to correct it.
+course|kɔːs|of course means yes, certainly|Well now, of course I do.
+decided|dɪˈsaɪdɪd|made a choice|This they decided to do.
+deep|diːp|going far down|As the sea, my love is deep!
+English|ˈɪŋɡlɪʃ|the language you are reading|He can’t write English, can he?
+equation|ɪˈkweɪʒən|a maths statement with two equal sides|All love is mathematically just, as much as the two sides of an algebraic equation.
+explain|ɪkˈspleɪn|make something clear|He would explain it to her.
+fact|fækt|something true|Yet such is the fact.
+filled|fɪld|made full|Give, and I will bring it back filled.
+finally|ˈfaɪnəli|at last|Finally she picked up her basket.
+force|fɔːs|make someone do something|They force me to become like themselves.
+front|frʌnt|the part facing forwards|Was it in front or behind?
+government|ˈɡʌvənmənt|the people who run a country|This thing is the work of the Government.
+half|hɑːf|one of two equal parts|Are we only half way up?
+heat|hiːt|warmth|It is nothing but the heat.
+heavy|ˈhevi|hard to lift|You have a heavy iron door.
+inches|ˈɪntʃɪz|small units of length|Then the door gave six inches.
+include|ɪnˈkluːd|have as a part|whom I specify not, but include just the same!
+island|ˈaɪlənd|land with water all around|Isn’t there any such island?
+known|nəʊn|a form of know|Now this also must be known.
+language|ˈlæŋɡwɪdʒ|words used to talk or write|Can you talk in squirrel language?
+less|les|a smaller amount|No more, no less.
+machine|məˈʃiːn|a tool with parts that work together|So the machine was wheeled.
+material|məˈtɪəriəl|things used to make something|Oh—material, you know, for a book.
+minutes|ˈmɪnɪts|groups of sixty seconds|I'll just wait a few minutes.
+note|nəʊt|a short message|So she wrote a note.
+nothing|ˈnʌθɪŋ|not a single thing|I have nothing to play with.
+noun|naʊn|a word naming a person, place or thing|talk of a noun and a verb
+object|əbˈdʒekt|say you do not agree|What is it you object to?
+ocean|ˈəʊʃən|a very large sea|I was alone in the ocean!
+oh|əʊ|a sound of surprise|Oh, how could I say it!
+pair|peə|two things that go together|Marmee must have a new pair.
+person|ˈpɜːsən|one human being|He is just like a person.
+plane|pleɪn|a flat surface or level|These meet in one plane.
+power|ˈpaʊə|strength or control|Now she was in his power.
+produce|prəˈdjuːs|make or cause|And what effect does he produce?
+quickly|ˈkwɪkli|fast|How quickly they find them out.
+rest|rest|time to relax|I give them all a rest.
+road|rəʊd|a path for cars and people|By the road from the city.
+rule|ruːl|something we must follow|Only I never can remember the rule.
+scientists|ˈsaɪəntɪsts|people who study how things work in nature|O scientists and inventors,
+shape|ʃeɪp|the outline of something|See that dark shape?
+shown|ʃəʊn|a form of show|The picture cannot be shown.
+size|saɪz|how big something is|What size do you want to be?
+special|ˈspeʃəl|different from the usual|It’s my special line.
+stars|stɑːz|bright points of light in the night sky|What do the stars do Up in the sky,
+stay|steɪ|remain in one place|I will not let you stay.
+stood|stʊd|past of stand|He stood up to answer her.
+strong|strɒŋ|powerful|Now, son, we grow strong again.
+surface|ˈsɜːfɪs|the outside or top layer|Why did you leave the surface of the earth?
+system|ˈsɪstəm|parts working together|So it is with his system of economy.
+though|ðəʊ|but or even so|We'll never get home again, though!
+thousands|ˈθaʊzəndz|very many groups of a thousand|There were thousands of millions of stars.
+understand|ˌʌndəˈstænd|know what something means|She did not understand even now.
+verb|vɜːb|a word for an action or state|I was busily gabbling over a verb
+week|wiːk|seven days|I’ll practice it all the week.
+wheels|wiːlz|round parts that turn|And, wheels, run steady!
+yet|jet|up to now|This he had yet to learn.
+anything|ˈeniθɪŋ|any one thing|Can I do anything for you?
+arms|ɑːmz|the parts between your shoulders and hands|I put my arms around her.
+beautiful|ˈbjuːtɪfəl|lovely to see or hear|So beautiful and strange and new.
+believe|bɪˈliːv|think something is true|That I do not believe.
+beside|bɪˈsaɪd|next to|His big dog was beside him.
+bill|bɪl|a note saying how much to pay|Why isn’t my bill paid?
+can't|kɑːnt|cannot|But as it is I can’t.
+cause|kɔːz|make something happen|No, sir; we didn't cause anything.
+cells|selz|tiny units of living things|So the blood cells do get to work.
+center|ˈsentə|the middle|Then there is a lake in the center.
+clothes|kləʊðz|things you wear|I just love pretty clothes.
+dance|dɑːns|move your body to music|But we want you to dance.
+describe|dɪˈskraɪb|say what something is like|I do not know how to describe it.
+developed|dɪˈveləpt|grew or appeared over time|But none developed.
+difference|ˈdɪfrəns|how things are not the same|All the difference in the world!
+direction|dəˈrekʃən|the way you go|In what direction are you going?
+discovered|dɪˈskʌvəd|found out|We have just discovered it.
+distance|ˈdɪstəns|how far apart things are|And at that distance, too!
+divided|dɪˈvaɪdɪd|split into parts|No six men could have divided the herd so neatly.
+drive|draɪv|guide a vehicle|Drive on, I tell you!
+drop|drɒp|a tiny bit of liquid|Try a Drop of Water.
+edge|edʒ|where something ends|I sat on the edge of the bed.
+eggs|eɡz|things laid by birds|You eat eggs.
+energy|ˈenədʒi|strength to do things|But Tom’s energy did not last.
+Europe|ˈjʊərəp|the part of the world that includes France|Go on to Europe.
+exercise|ˈeksəsaɪz|practice for your body or mind|Go on with your exercise, Lottie.
+farmers|ˈfɑːməz|people who grow food or raise animals|We’ll be farmers.
+felt|felt|past of feel|Guess what I must have felt.
+finished|ˈfɪnɪʃt|came to the end of something|I could have finished that play.
+flowers|ˈflaʊəz|the colourful parts of plants|And you have so many flowers.
+forest|ˈfɒrɪst|a large area with many trees|To him the forest was the world.
+general|ˈdʒenərəl|in general means usually|But he was a favourite in general.
+heart|hɑːt|the part of you that feels love|But is it a kind heart?
+held|held|past of hold|And he held out his hand.
+instruments|ˈɪnstrəmənts|tools for a special purpose|By this time the dental instruments were ready.
+interest|ˈɪntrəst|make someone want to know more|That seemed to interest them.
+job|dʒɒb|work to do|A cold job it must have been, too!
+kept|kept|past of keep|But I kept it to myself.
+lay|leɪ|rested flat|He lay quiet for a moment.
+legs|leɡz|the parts you use to walk|But do keep those legs still.
+length|leŋθ|at length means at last|At length we go to bed.
+love|lʌv|like very much|We love each other so much!
+main|meɪn|most important|Expecting the main things from you.
+matter|ˈmætə|what is wrong|What is the matter with you?
+meet|miːt|come together|They may meet us.
+members|ˈmembəz|people in a group|The three members looked at one another.
+million|ˈmɪljən|a thousand thousands|Half a million, is it?
+mind|maɪnd|pay attention to|Now mind what I say.
+months|mʌnθs|the twelve parts of a year|Seven years and six months!
+moon|muːn|the round world that goes around Earth|Look at the Moon.
+paint|peɪnt|put colour on something|Now I will watch while you paint.
+paragraph|ˈpærəɡrɑːf|a group of sentences about one idea|The paragraph was correct, my friend.
+past|pɑːst|after a time|It’s ten minutes past one.
+perhaps|pəˈhæps|maybe|Perhaps it was the fresh air.
+picked|pɪkt|lifted or chose|Then he picked up another box.
+present|ˈprezənt|a gift|It is a present from YOU.
+probably|ˈprɒbəbli|very likely|She probably never thought of it.
+race|reɪs|a contest to see who is fastest|The big race was under way.
+raised|reɪzd|lifted or made louder|She raised her voice.
+reason|ˈriːzən|why something happens|But that was not the reason.
+record|ˈrekɔːd|information kept for later|And look at the record it's made!
+region|ˈriːdʒən|an area or part of a country|Do you know anything about it in your region?
+represent|ˌreprɪˈzent|speak or act for someone|What branch do you represent?
+return|rɪˈtɜːn|go back|We now return to the nursery.
+root|ruːt|a part of a plant that grows underground|Put your foot up on that root.
+sat|sæt|past of sit|He actually sat up in bed.
+sign|saɪn|a mark or message|Have you the sign?
+simple|ˈsɪmpəl|easy to understand|That would be a very simple matter.
+site|saɪt|the place where something is|The site of the spring is indicated by an oval scar.
+sky|skaɪ|what we see above us|And all about the sky.
+soft|sɒft|gentle or quiet|It’s such a soft song.
+square|skweə|a shape with four equal sides and four square corners|It is like a square patch of light.
+store|stɔː|a shop|Hobbs and the corner store.
+subject|ˈsʌbdʒɪkt|what someone is talking about|I like sermons on that subject.
+suddenly|ˈsʌdənli|very quickly, without warning|Then suddenly I saw it.
+sum|sʌm|a total amount|Yes, it is a great sum.
+summer|ˈsʌmə|the warmest season|I shall be away all summer.
+syllables|ˈsɪləbəlz|the beats in a word|He studies too much for words of four syllables.
+teacher|ˈtiːtʃə|someone who helps you learn|He was my teacher for a while.
+test|test|find out what someone can do|I will test him.
+third|θɜːd|after second|I went on with my third egg.
+train|treɪn|connected carriages that run on rails|I have to catch a train.
+weather|ˈweðə|how hot, wet or windy it is outside|Is it the hot weather?
+west|west|where the sun sets|Do you live out West?
+whether|ˈweðə|if something is true or not|And whether pigs have wings.
+wide|waɪd|open as far as possible|The house-door stood wide open.
+wild|waɪld|free to do as you please|Let her run wild in the garden.
+winter|ˈwɪntə|the coldest season|THAT Winter was a very cold one.
+written|ˈrɪtən|a form of write|She has written.
+act|ækt|behave in a certain way|Act as if it was all right!
+Africa|ˈæfrɪkə|the continent that includes Egypt and Kenya|Dear old Africa!
+age|eɪdʒ|how old someone is|Respect old age, young man!
+already|ɔːlˈredi|before now|He has done it already.
+although|ɔːlˈðəʊ|even though|But they were not alone, although they thought they were.
+amount|əˈmaʊnt|amount to means add up to|What did it amount to?
+angle|ˈæŋɡəl|a corner where two lines meet|At the left of the opening was a dark and deep angle.
+appear|əˈpɪə|come into view|When the blasts of winter appear?
+beat|biːt|do better than|Can you beat it?
+bottom|ˈbɒtəm|the lowest part|There is a solid bottom every where.
+bright|braɪt|full of light|It was a bright, cold day.
+broken|ˈbrəʊkən|damaged or in pieces|It has a broken leg.
+build|bɪld|make by putting parts together|Build a house?
+care|keə|take care of means look after|I’ll take care of you.
+case|keɪs|a situation or example|This was such a case.
+century|ˈsentʃəri|a hundred years|Why, it is as good as a century!
+consonant|ˈkɒnsənənt|a letter such as b, d or t|begin with a vowel and end with a consonant
+copy|ˈkɒpi|make another one just like it|I'll copy it out.
+couldn't|ˈkʊdənt|could not|Couldn't we go and see them?
+count|kaʊnt|find out how many|I cannot count one.
+cross|krɒs|go from one side to the other|How can I cross the desert?
+dictionary|ˈdɪkʃənəri|a book that explains words|Life is our dictionary.
+died|daɪd|stopped living|I don’t see why she died.
+dress|dres|put clothes on|Who is going to dress me?
+either|ˈaɪðə|also, after a negative|And I don’t care either!
+everyone|ˈevriwʌn|all the people|How kind everyone is to us!
+everything|ˈevriθɪŋ|all the things|Don’t I always tell you everything?
+exactly|ɪɡˈzæktli|in just the same way|How exactly like a boy!
+factors|ˈfæktəz|things that affect a result|Eliminate all other factors, and the one which remains must be the truth.
+fight|faɪt|a struggle between people or animals|The fight was short and sharp.
+fingers|ˈfɪŋɡəz|the long parts of your hands|Only then did his fingers relax.
+fraction|ˈfrækʃən|a part of a whole|You are perfect to a fraction.
+free|friː|able to do as you wish|I am all free.
+French|frentʃ|the language of France|You can speak French, can't you?
+gold|ɡəʊld|a shiny yellow metal|Bright as gold can be!
+hair|heə|what grows on your head|Let down your hair to me.
+hole|həʊl|an opening|How big is this hole?
+hope|həʊp|want something to happen|I hope it won’t hurt you.
+ice|aɪs|frozen water|The ice was thin.
+instead|ɪnˈsted|in place of something else|He heard something else instead.
+iron|ˈaɪən|a strong metal|You have a heavy iron door.
+jumped|dʒʌmpt|past of jump|I made a step and jumped.
+killed|kɪld|caused to die|He shall not be killed.
+lake|leɪk|water with land all around|This is my lake country.
+laughed|lɑːft|past of laugh|But the young man only laughed.
+lead|liːd|show the way|I will lead you to it.
+let's|lets|let us|Let’s have a look at them!
+lot|lɒt|a lot means many or much|What a lot of things you know.
+melody|ˈmelədi|a tune|Of the home of melody.
+metal|ˈmetəl|a material like iron or gold|The metal they worked was pure gold.
+method|ˈmeθəd|a way to do something|His method was quite simple.
+middle|ˈmɪdəl|the part between the ends|It isn’t safe in the middle.
+moment|ˈməʊmənt|a very short time|Stop this moment, I tell you!
+nation|ˈneɪʃən|a country and its people|And was the nation grateful?
+natural|ˈnætʃərəl|found in nature|I don’t know any natural history.
+per|pɜː|for each|He looked a hundred per cent.
+phrase|freɪz|a group of words|She remembered the phrase.
+poor|pʊə|someone we feel sorry for|You were such a poor thing.
+possible|ˈpɒsəbəl|able to happen|Do you think it’s possible?
+pounds|paʊndz|units of British money or weight|Sixty pounds for a single month.
+pushed|pʊʃt|moved something away with force|She pushed the door open and went in.
+quiet|ˈkwaɪət|making little noise|He lay quiet for a moment.
+quite|kwaɪt|completely or very|I am quite in the dark.
+remain|rɪˈmeɪn|stay or be left|Then you think nothing would remain?
+result|rɪˈzʌlt|what happens in the end|What is the result?
+rolled|rəʊld|turned over and over|They rolled on the ground together.
+sail|seɪl|travel by boat|And I sail the ocean Blue.
+scale|skeɪl|a small hard plate on a fish|On every golden scale!
+section|ˈsekʃən|one part of something larger|These I call the innocent section.
+smiled|smaɪld|past of smile|She smiled down on him.
+soil|sɔɪl|earth where plants grow|Did you notice the soil?
+solve|sɒlv|find an answer|We'll try to solve these things first.
+someone|ˈsʌmwʌn|a person we do not name|If someone would but tell me!
+son|sʌn|a male child of a parent|How did her son turn out?
+speak|spiːk|talk|I don’t speak to her now.
+speed|spiːd|how fast something moves|At that speed!
+spring|sprɪŋ|the season after winter|It has come, the Spring!
+stone|stəʊn|a small piece of rock|He kept as still as a stone.
+surprise|səˈpraɪz|make someone feel something unexpected|Why should it surprise you?
+tall|tɔːl|high from bottom to top|A tall man.
+temperature|ˈtemprətʃə|how hot or cold something is|The temperature of the sphere began to rise forthwith.
+themselves|ðəmˈselvz|those same people or things|They did for themselves.
+tiny|ˈtaɪni|very small|A tiny breeze gently lifted her hair.
+trip|trɪp|a journey|What a glorious trip!
+type|taɪp|a kind of thing|He is a very modern type.
+village|ˈvɪlɪdʒ|a place smaller than a town|Some one from the village.
+within|wɪˈðɪn|inside|These again are white within.
+wonder|ˈwʌndə|ask yourself|I wonder how it was done.
+alone|əˈləʊn|without others|And I should leave it alone.
+art|ɑːt|making or enjoying creative things|Art is a great thing.
+bad|bæd|not good|It all goes bad this day.
+bank|bæŋk|the land beside a river|Land us on the river bank.
+bit|bɪt|a small amount|I didn’t like it a bit.
+break|breɪk|separate into pieces|I break down the wall.
+burning|ˈbɜːnɪŋ|on fire|Did you see my coat-tails burning?
+business|ˈbɪznəs|work to do|Have you any more business here?
+captain|ˈkæptɪn|the leader of a ship or team|Who is captain now?
+catch|kætʃ|get hold of|I am sure to catch you.
+caught|kɔːt|past of catch|At first I was always caught.
+cents|sents|a hundred of these make one dollar|You had five dollars and ten cents left.
+child|tʃaɪld|a young person|And so you want a child?
+choose|tʃuːz|pick what you want|Which did she choose?
+climbed|klaɪmd|went up|Climbed to the top of a wall.
+cloud|klaʊd|a white or grey shape in the sky|What a thick black cloud that is!
+coast|kəʊst|land beside the sea|In a sea without a coast.
+continued|kənˈtɪnjuːd|went on doing something|And she continued her soup.
+control|kənˈtrəʊl|be in charge of|Why can't you control yourself?
+cool|kuːl|a little cold|The cool of the summer sun!
+cost|kɒst|what you pay or give up|Yes, but at what a cost!
+decimal|ˈdesɪməl|based on groups of ten|But Miramon repeated that there was nothing like the decimal system.
+desert|ˈdezət|very dry land with little rain|How can I cross the desert?
+design|dɪˈzaɪn|a plan or purpose|It was not accident, then, but design.
+direct|dəˈrekt|show the way|And will you direct us?
+drawing|ˈdrɔːɪŋ|drawing near means coming closer|I was drawing near the earth.
+ears|ɪəz|the parts you hear with|Why don’t you make him some ears?
+east|iːst|where the sun rises|Yes; this is the East room.
+else|els|otherwise or something different|Or else I shall be lost.
+engine|ˈendʒɪn|the part that makes a machine move|In that thing the engine does all the work.
+England|ˈɪŋɡlənd|a country in the UK|Are you in England?
+equal|ˈiːkwəl|someone or something just as good|He has no equal.
+experiment|ɪkˈsperɪmənt|a test to find out what happens|Shall I try the experiment?
+express|ɪkˈspres|show an idea or feeling|What was it meant to express?
+feeling|ˈfiːlɪŋ|an emotion|But I can understand your feeling.
+fell|fel|past of fall|And the snow fell more and more.
+flow|fləʊ|move like water|Yet not a tear would flow.
+foot|fʊt|the part you stand on|Put your foot up on that root.
+gas|ɡæs|something like air that can fill a space|To turn off the gas in my room!
+glass|ɡlɑːs|a clear material used for windows|Like pictures, on the window-glass.
+God|ɡɒd|the being many people pray to|God bless and keep us all!
+grew|ɡruː|past of grow|I grew up long ago.
+history|ˈhɪstəri|natural history means the study of plants and animals|I don’t know any natural history.
+human|ˈhjuːmən|like a person|Very human, too.
+hunting|ˈhʌntɪŋ|looking for animals to catch|Good hunting, all you below!
+increase|ɪnˈkriːs|grow bigger|Mordaunt's interest began to increase.
+information|ˌɪnfəˈmeɪʃən|facts you learn|No, but I've written for information.
+itself|ɪtˈself|that same thing|It stood by itself.
+joined|dʒɔɪnd|came together|Every voice joined in that exclamation.
+key|kiː|a tool that opens a lock|The key was outside and ready.
+lady|ˈleɪdi|a woman|She was a very beautiful lady.
+law|lɔː|a rule people must follow|It is the Law.
+least|liːst|at least means that much or more|At least one of us is.
+lost|lɒst|unable to find the way|Or else I shall be lost.
+maybe|ˈmeɪbi|perhaps|Maybe he will now you’re home.
+mouth|maʊθ|the part you eat and speak with|Look at his mouth.
+pay|peɪ|give money for something|How can I ever pay you?
+period|ˈpɪəriəd|a length of time|It belonged to Basil’s best period.
+plains|pleɪnz|wide areas of flat land|I go to the Plains.
+practice|ˈpræktɪs|do something often to get better|I’ll practice it all the week.
+president|ˈprezɪdənt|the leader of a country or group|Of course the President isn’t with them.
+received|rɪˈsiːvd|got or welcomed|And all the Birds received her well.
+report|rɪˈpɔːt|tell someone what happened|I’ll report you!
+rise|raɪz|go up|But how may it rise?
+row|rəʊ|move a boat with oars|Rest a little, and let me row.
+save|seɪv|keep someone safe|Save us and help us!
+seeds|siːdz|small things that grow into plants|Will you show the seeds to me?
+sent|sent|past of send|But he had not sent one.
+separate|ˈseprət|apart from each other|The two things were separate and apart.
+serve|sɜːv|serve someone right means be what they deserve|It would serve him right!
+shouted|ˈʃaʊtɪd|spoke very loudly|He turned and shouted after her.
+single|ˈsɪŋɡəl|just one|And come every single day?
+skin|skɪn|the outer covering of your body|I am nothing but skin and bone.
+statement|ˈsteɪtmənt|something said or written|Which was not quite a correct statement, by the way.
+straight|streɪt|directly, without turning|We see straight in front of us.
+strange|streɪndʒ|unusual|How strange it all is!
+students|ˈstjuːdənts|people who are learning|Spoke to the young priests and students.
+suppose|səˈpəʊz|think something is likely|I suppose the child, too.
+symbols|ˈsɪmbəlz|signs that stand for ideas|smooth gray walls covered with native symbols
+team|tiːm|a group working together|A team of ten reindeer!
+touch|tʌtʃ|feel with your hand|Did you touch it?
+trouble|ˈtrʌbəl|worry or difficulty|But do not trouble about me.
+uncle|ˈʌŋkəl|a brother of your mum or dad|You are going to your uncle.
+valley|ˈvæli|low land between hills|The valley was very, very still.
+visit|ˈvɪzɪt|time spent going to see someone|Won't you pay me a visit?
+wear|weə|have clothes on|And yet not to wear it!
+whose|huːz|asks who something belongs to|Whose is he?
+wire|ˈwaɪə|a thin thread of metal|With a wire and drag them home!
+woman|ˈwʊmən|an adult female|Your mother is a kind woman.
+wrote|rəʊt|past of write|So she wrote a note.
+yard|jɑːd|open ground beside a building|The horse is over in the yard.
+you're|jɔː|you are|How I wonder what you’re at!
+yourself|jɔːˈself|you, without help|But you can see for yourself.
+addition|əˈdɪʃən|putting numbers together to get a total|And you do Addition?
+army|ˈɑːmi|a large group of soldiers|But the army was gone too!
+belong|bɪˈlɒŋ|be owned by someone|Why do they belong to me?
+block|blɒk|stop something from getting through|We must block that end.
+blood|blʌd|the red liquid inside your body|You don’t know what blood is.
+blow|bləʊ|a strong hit|It was a strong blow.
+board|bɔːd|on board means on a ship or vehicle|All goes well on board.
+bones|bəʊnz|hard parts inside your body|Give me black bones to eat!
+branches|ˈbrɑːntʃɪz|arms of a tree|Why, it’s got branches, I declare!
+cattle|ˈkætəl|cows and bulls|The Cattle looked at the Dog in disgust.
+chief|tʃiːf|the leader|And who is the new chief?
+compare|kəmˈpeə|look for what is alike and different|What have you to compare with this?
+compound|ˈkɒmpaʊnd|made of parts put together|He tried it by decimals and by compound interest.
+consider|kənˈsɪdə|think about|Consider what a great girl you are.
+cook|kʊk|someone who makes food|I’ll tell the cook.
+corner|ˈkɔːnə|where two sides or streets meet|Does he live round the corner?
+crops|krɒps|plants grown on a farm|See how they have blessed the crops.
+crowd|kraʊd|many people together|The crowd had suddenly gone crazy.
+current|ˈkʌrənt|a flow of electricity or water|He turned on the current.
+doctor|ˈdɒktə|someone who cares for sick people|The doctor told us to.
+dollars|ˈdɒləz|units of money|I'll give you a hundred dollars!
+electric|ɪˈlektrɪk|using electricity|In my electric runabout!
+elements|ˈelɪmənts|basic parts|They begin with the elements of life and not of thought.
+enjoy|ɪnˈdʒɔɪ|like doing something|How I should enjoy it!
+entered|ˈentəd|went into|He has never entered a train.
+except|ɪkˈsept|leaving out|All children, except one, grow up.
+exciting|ɪkˈsaɪtɪŋ|making you feel eager|It would have been more exciting.
+expect|ɪkˈspekt|think something will happen|When do you expect to do it?
+famous|ˈfeɪməs|known by many people|Marilla is a famous cook.
+fit|fɪt|right for something|That was a horse fit for a man!
+flat|flæt|level and smooth|It isn’t so flat and stringy.
+fruit|fruːt|food like apples and bananas|No, I don’t eat fruit at breakfast.
+fun|fʌn|something you enjoy|Where does the fun come in?
+guess|ɡes|try to answer without being sure|I knew you couldn’t guess it.
+hat|hæt|something worn on your head|I can’t leave without my hat.
+hit|hɪt|strike something|But I could hit upon nothing.
+indicate|ˈɪndɪkeɪt|point out or show|But what could it indicate?
+industry|ˈɪndəstri|hard work|Industry is itself a treasure.
+insects|ˈɪnsekts|small animals with six legs|The Insects of Early Spring.
+interesting|ˈɪntrəstɪŋ|making you want to know more|It does make life so interesting.
+Japanese|ˌdʒæpəˈniːz|from Japan|Owen’s new novel is to have a Japanese setting.
+lie|laɪ|something untrue told on purpose|Did you never tell a lie?
+lifted|ˈlɪftɪd|raised up|The man lifted his head.
+loud|laʊd|making a strong sound|I shout loud enough, don’t I?
+major|ˈmeɪdʒə|an officer in the army|Then I tried being a major.
+mall|mæl|a walk or street, as in Pall Mall|He walked along Pall Mall, deep in thought.
+meat|miːt|food from an animal|There is my meat.
+mine|maɪn|belonging to me|Would you put some on mine?
+modern|ˈmɒdən|of the present time|He is a very modern type.
+movement|ˈmuːvmənt|a change of position|The movement is not arrested.
+necessary|ˈnesəsəri|needed|Don’t you see it’s not necessary?
+observe|əbˈzɜːv|watch closely|Now, good people, observe me carefully.
+park|pɑːk|open land for people to enjoy|Let us go to the park.
+particular|pəˈtɪkjələ|one special thing|Have you something particular in mind?
+planets|ˈplænɪts|worlds that move around a star|the distance which separates the planets from the sun!
+poem|ˈpəʊɪm|words arranged in lines with rhythm|This was the poem that Alice read.
+pole|pəʊl|one of the two ends of Earth’s axis|You’ve been to the North pole!
+position|pəˈzɪʃən|where you are or how things are for you|Can’t you see my position?
+process|ˈprəʊses|a series of steps|But had the process stopped?
+property|ˈprɒpəti|things someone owns|He was a man of property.
+provide|prəˈvaɪd|give what is needed|Do they provide everything?
+rather|ˈrɑːðə|would rather means would prefer|Would you rather I didn’t talk?
+rhythm|ˈrɪðəm|a pattern of beats|Our ears are educated to music by his rhythm.
+rich|rɪtʃ|having plenty of something|It is rich enough.
+safe|seɪf|away from danger|Are you sure she is safe?
+sand|sænd|tiny grains found on a beach|The sand was very hot to touch.
+science|ˈsaɪəns|learning about the world by testing ideas|It's in the interests of science.
+sell|sel|give something for money|And sell them in the street.
+send|send|make something or someone go somewhere|Would you send me to school?
+sense|sens|good judgement|Can’t you have sense, man?
+sharp|ʃɑːp|having an edge that can cut|They had long legs and fierce eyes and sharp teeth.
+shoulder|ˈʃəʊldə|where your arm joins your body|I put my hand on his shoulder.
+sight|saɪt|what you can see|Go out of my sight.
+silent|ˈsaɪlənt|making no sound|She was more silent than ever.
+soldiers|ˈsəʊldʒəz|people in an army|All the soldiers know, too.
+spot|spɒt|a place|Did you learn it all on the spot?
+spread|spred|move over a wider area|They will spread far and wide.
+stream|striːm|a small river|Let go the stream.
+string|strɪŋ|a thin cord|Could his string have led him wrong?
+suggested|səˈdʒestɪd|gave an idea|I suggested it.
+supply|səˈplaɪ|give what is needed|I’ll supply the money.
+swim|swɪm|move through water|But said I could not swim.
+terms|tɜːmz|the rules or price of an agreement|His terms are five guineas a day.
+thick|θɪk|wide from one side to the other|How soft and thick it is!
+thin|θɪn|not thick|The ice was thin.
+thus|ðʌs|in this way|Thus it is done.
+tied|taɪd|fastened with a knot|Why am I tied?
+tone|təʊn|the sound of a voice|Carrisford, in a low tone.
+trade|treɪd|a job that uses a skill|It was part of his trade.
+tube|tjuːb|a long hollow shape|I was afraid of that tube.
+value|ˈvæljuː|think something is important|What do you value most?
+wasn't|ˈwɒzənt|was not|This was her garden, wasn’t it?
+weight|weɪt|how heavy something is|Does the air bear up your weight?
+wife|waɪf|a woman who is married|His wife is very pretty.
+wings|wɪŋz|what birds use to fly|Look at my wings.
+won't|wəʊnt|will not|I hope it won’t hurt you.
+action|ˈækʃən|doing something|But it stirred me to action.
+actually|ˈæktʃuəli|really|He actually sat up in bed.
+adjective|ˈædʒɪktɪv|a word that describes a noun|Bumble had given vent to this compound adjective.
+agreed|əˈɡriːd|said yes to an idea|The great captain agreed to that.
+ahead|əˈhed|in front|So his father went on ahead.
+allow|əˈlaʊ|let someone do something|Cannot allow it, sir!
+arrived|əˈraɪvd|got to a place or time|That moment has now arrived.
+born|bɔːn|came into the world|I was born in that house.
+bought|bɔːt|past of buy|I bought the dye from him.
+British|ˈbrɪtɪʃ|from Britain|It is our British pride.
+capital|ˈkæpɪtəl|excellent, in older stories|I had a capital time.
+chance|tʃɑːns|a possibility|There was one chance--just one.
+chart|tʃɑːt|a map or drawing showing information|Malone got us the chart.
+church|tʃɜːtʃ|a building where Christians pray|The church was dark.
+column|ˈkɒləm|a tall post or a line of things|In the forenoon the column checked.
+company|ˈkʌmpəni|being with someone|No, I don't want your company.
+conditions|kənˈdɪʃənz|what things are like|Think of the difference in conditions!
+cotton|ˈkɒtən|a soft material from a plant|O the cotton plant!
+cows|kaʊz|more than one cow|Are you in love with the cows?
+create|kriˈeɪt|make something happen|He will create a panic.
+dead|ded|no longer alive|But it is not dead.
+deal|diːl|a great deal means a lot|Isn't that a great deal?
+death|deθ|the end of life|Night, sleep, death and the stars.
+details|ˈdiːteɪlz|small parts of a story or thing|I didn’t ask for details.
+determine|dɪˈtɜːmɪn|find out for sure|We could not determine whether they were animal or vegetable.
+difficult|ˈdɪfɪkəlt|hard to do|But how difficult it had been.
+division|dɪˈvɪʒən|sharing into equal groups|Can you do Division?
+doesn't|ˈdʌzənt|does not|He doesn’t want to see me.
+effect|ɪˈfekt|a result or meaning|Or words to that effect.
+entire|ɪnˈtaɪə|whole|The week of entire rest you bade me take.
+especially|ɪˈspeʃəli|more than usual|This was an especially enjoyable one.
+evening|ˈiːvnɪŋ|the time around sunset|A good evening is it?
+experience|ɪkˈspɪəriəns|knowledge from doing something|I have no real experience.
+factories|ˈfæktəriz|buildings where things are made|Could he do without factories?
+fair|feə|treating people equally|I say, this isn’t fair!
+fear|fɪə|be afraid of something|Fear not; the man will come.
+fig|fɪɡ|a soft sweet fruit|Did you say pig, or fig?
+forward|ˈfɔːwəd|towards the front|Then he came forward again.
+France|frɑːns|a country in Europe|You were in the south of France, I think?
+fresh|freʃ|clean and new|Perhaps it was the fresh air.
+Greek|ɡriːk|the language of Greece|It's all Greek to me.
+gun|ɡʌn|a tool that fires shots|But then he had a gun.
+hoe|həʊ|a garden tool for loosening soil|The spade, and hoe, and fork were very useful.
+huge|hjuːdʒ|very big|It was all tremendously huge.
+isn't|ˈɪzənt|is not|You just see if it isn't.
+led|led|past of lead|And so they led him in.
+level|ˈlevəl|how high something is|On a level with the floor.
+located|ləʊˈkeɪtɪd|found in a place|They will be located under the middle of the car.
+march|mɑːtʃ|walk with regular steps|While I for safety march ahead,
+match|mætʃ|go well together|It’s brown, to match the dress.
+molecules|ˈmɒlɪkjuːlz|tiny groups of atoms|composed of moving molecules,
+northern|ˈnɔːðən|in the north|Where northern days are long:
+nose|nəʊz|what you use to smell|Such a nose as that man had!
+office|ˈɒfɪs|a room where people work|And then to an office?
+opposite|ˈɒpəzɪt|on the other side|I sleep on the opposite side of the landing.
+oxygen|ˈɒksɪdʒən|a gas we need to breathe|Croce pants; he inhales oxygen.
+plural|ˈplʊərəl|a word form for more than one|Again that unseemly plural.
+prepared|prɪˈpeəd|ready|To that end he was prepared.
+printed|ˈprɪntɪd|put words or pictures on paper|Much is published, but little printed.
+radio|ˈreɪdiəʊ|a way to send sound through the air|Now to enjoy the radio!
+repeated|rɪˈpiːtɪd|said or done again|The cry was not repeated.
+rope|rəʊp|a thick strong cord|Get the rope!
+rose|rəʊz|past of rise|I rose and let her in.
+score|skɔː|twenty, in older stories|The peacock has a score of eyes
+seat|siːt|a place to sit|And tumbles off his seat.
+settled|ˈsetəld|came to stay|He was settled down for good.
+shoes|ʃuːz|things worn on your feet|I don't wear shoes for nothing.
+shop|ʃɒp|a place to buy things|Was she in a shop?
+similar|ˈsɪmələ|almost the same|There was a similar problem about a dumpling.
+sir|sɜː|a polite way to speak to a man|I do not know, young sir.
+smell|smel|notice with your nose|What is it you smell of?
+solution|səˈluːʃən|the answer to a problem|That is the solution.
+southern|ˈsʌðən|in the south|Where southern nights are long:
+steel|stiːl|a strong metal made from iron|Trelawney was as cool as steel.
+stretched|stretʃt|reached out|And she stretched out her hand across the table.
+substances|ˈsʌbstənsɪz|kinds of material|Now almost all substances are opaque to some form or other of radiant energy.
+suffix|ˈsʌfɪks|a word part added at the end|the honourable prefix, 'O,' and the honourable suffix, 'San,'
+sugar|ˈʃʊɡə|sweet grains used in food|Sugar and milk.
+tools|tuːlz|things used to do a job|Who could have brought those tools here?
+total|ˈtəʊtəl|all together or complete|I was left in total darkness.
+track|træk|a path to follow|Keep on your own track, then.
+triangle|ˈtraɪæŋɡəl|a shape with three sides|a Triangle with two sides equal
+truck|trʌk|a vehicle for carrying things|I have a truck-load up the line.
+underline|ˌʌndəˈlaɪn|draw a line under or give special attention to|I accepted readily, and took care, by a remark or so, to underline that.
+various|ˈveəriəs|several different kinds|His thoughts were many and various.
+view|vjuː|what you can see|A little hill was now in view.
+Washington|ˈwɒʃɪŋtən|the capital city of the United States|I’ll go to Washington and see Brooke.
+we'll|wiːl|we will|We’ll keep a horse for that.
+western|ˈwestən|in the west|Their goods along the Western Road.
+win|wɪn|come first in a game or race|If you win, I’ll come.
+women|ˈwɪmɪn|more than one woman|So are women.
+workers|ˈwɜːkəz|people who do a job|There’s no place like America for us workers, Miss Margaret.
+wouldn't|ˈwʊdənt|would not|Oh, I am sure you wouldn’t.
+wrong|rɒŋ|not correct|I was wrong, I didn’t know.
 </script>
 <script>
 const $=s=>document.querySelector(s),main=$('main'),db=Object.create(null)
@@ -511,8 +1139,13 @@ for(const w of order){if(sample.length>=20)break;if(!sample.includes(w))sample.p
 // Membership follows stable IDs, even after spelling edits or sorting the word bank.
 const foundation=new Set(["a","and","away","big","blue","can","come","down","find","for","funny","go","help","here","i","in","is","it","jump","little","look","make","me","my","not","one","play","red","run","said","see","the","three","to","two","up","we","where","yellow","you","all","am","are","at","ate","be","black","brown","but","came","did","do","eat","four","get","good","have","he","into","like","must","new","no","now","on","our","out","please","pretty","ran","ride","saw","say","she","so","soon","that","there","they","this","too","under","want","was","well","went","what","white","who","will","with","yes","after","again","an","any","as","ask","by","could","every","fly","from","give","going","had","has","her","him","his","how","just","know","let","live","may","of","old","once","open","over","put","round","some","stop","take","thank","them","then","think","walk","were","when","always","around","because","been","before","best","both","buy","call","cold","does","don't","fast","first","five","found","gave","goes","green","its","made","many","off","or","pull","read","right","sing","sit","sleep","tell","their","these","those","upon","us","use","very","wash","which","why","wish","work","would","write","your","about","better","bring","carry","clean","cut","done","draw","drink","eight","fall","far","full","got","grow","hold","hot","hurt","if","keep","kind","laugh","light","long","much","myself","never","only","own","pick","seven","shall","show","six","small","start","ten","today","together","try","warm"])
 const unit1='Unit 1 · Sight words',unit2='Unit 2 · Everyday English'
-const courseOf=w=>foundation.has(db[w].id)?unit1:unit2
-const unitWords=new Map([unit1,unit2].map(name=>[name,words.filter(w=>courseOf(w)===name)]))
+const courses=[unit1,unit2,'Unit 3 · People and places','Unit 4 · Stories and ideas','Unit 5 · Exploring the world']
+const extension=new Map()
+const bands=[["bear","chicken","coat","corn","cow","doll","goodbye","ground","kitty","party","santa claus","stick","street","number","part","than","america","animal","even","follow","form","land","point","sentence","set","spell","things","above","add","along","begin","being","below","country","earth","enough","example","group","high","indian","miss","plant","seem","sometimes","state","thought","while","across","against","area","become","body","certain","color","complete","covered","didn't","during","figure","happened","himself","however","hundred","i'll","low","map","mark","measure","north","notice","numeral","order","passed","pattern","piece","problem","products","pulled","questions","reached","remember","rock","seen","several","since","south","space","step","toward","travel","unit","usually","vowel","war","waves","whole","able","ago","among","base","became","brought","building","built","carefully","check","circle","class","common","contain","correct","course","decided","deep","english","equation","explain","fact","filled","finally","force","front","government","half","heat","heavy","inches","include","island","known","language","less","machine","material","minutes","note","nothing","noun","object","ocean","oh","pair","person","plane","power","produce","quickly","rest","road","rule","scientists","shape","shown","size","special","stars","stay","stood","strong","surface","system","though","thousands","understand","verb","week","wheels","yet","anything","arms","beautiful","believe","beside","bill","can't","cause","cells","center","clothes","dance","describe","developed","difference","direction","discovered","distance","divided","drive","drop","edge","eggs","energy","europe","exercise","farmers","felt","finished","flowers","forest","general","heart","held","instruments","interest","job","kept","lay","legs","length","love"],["main","matter","meet","members","million","mind","months","moon","paint","paragraph","past","perhaps","picked","present","probably","race","raised","reason","record","region","represent","return","root","sat","sign","simple","site","sky","soft","square","store","subject","suddenly","sum","summer","syllables","teacher","test","third","train","weather","west","whether","wide","wild","winter","written","act","africa","age","already","although","amount","angle","appear","beat","bottom","bright","broken","build","care","case","century","consonant","copy","couldn't","count","cross","dictionary","died","dress","either","everyone","everything","exactly","factors","fight","fingers","fraction","free","french","gold","hair","hole","hope","ice","instead","iron","jumped","killed","lake","laughed","lead","let's","lot","melody","metal","method","middle","moment","nation","natural","per","phrase","poor","possible","pounds","pushed","quiet","quite","remain","result","rolled","sail","scale","section","smiled","soil","solve","someone","son","speak","speed","spring","stone","surprise","tall","temperature","themselves","tiny","trip","type","village","within","wonder","alone","art","bad","bank","bit","break","burning","business","captain","catch","caught","cents","child","choose","climbed","cloud","coast","continued","control","cool","cost","decimal","desert","design","direct","drawing","ears","east","else","engine","england","equal","experiment","express","feeling","fell","flow","foot","gas","glass","god","grew","history","human","hunting","increase","information","itself","joined","key","lady","law","least","lost","maybe","mouth","pay","period","plains","practice","president","received","report","rise","row","save","seeds","sent","separate","serve","shouted","single","skin","statement","straight"],["strange","students","suppose","symbols","team","touch","trouble","uncle","valley","visit","wear","whose","wire","woman","wrote","yard","you're","yourself","addition","army","belong","block","blood","blow","board","bones","branches","cattle","chief","compare","compound","consider","cook","corner","crops","crowd","current","doctor","dollars","electric","elements","enjoy","entered","except","exciting","expect","famous","fit","flat","fruit","fun","guess","hat","hit","indicate","industry","insects","interesting","japanese","lie","lifted","loud","major","mall","meat","mine","modern","movement","necessary","observe","park","particular","planets","poem","pole","position","process","property","provide","rather","rhythm","rich","safe","sand","science","sell","send","sense","sharp","shoulder","sight","silent","soldiers","spot","spread","stream","string","suggested","supply","swim","terms","thick","thin","thus","tied","tone","trade","tube","value","wasn't","weight","wife","wings","won't","action","actually","adjective","agreed","ahead","allow","arrived","born","bought","british","capital","chance","chart","church","column","company","conditions","cotton","cows","create","dead","deal","death","details","determine","difficult","division","doesn't","effect","entire","especially","evening","experience","factories","fair","fear","fig","forward","france","fresh","greek","gun","hoe","huge","isn't","led","level","located","march","match","molecules","northern","nose","office","opposite","oxygen","plural","prepared","printed","radio","repeated","rope","rose","score","seat","settled","shoes","shop","similar","sir","smell","solution","southern","steel","stretched","substances","suffix","sugar","tools","total","track","triangle","truck","underline","various","view","washington","we'll","western","win","women","workers","wouldn't","wrong"]]
+bands.forEach((ids,i)=>ids.forEach(id=>extension.set(id,courses[i+2])))
+const courseOf=w=>foundation.has(db[w].id)?unit1:extension.get(db[w].id)??unit2
+const unitWords=new Map(courses.map(name=>[name,words.filter(w=>courseOf(w)===name)]))
+const nextCourse=()=>courses[courses.indexOf(unitName())+1]
 const unitName=()=>unitWords.has(state.unit)?state.unit:unit1
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
 let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:null},page='Practice',filter='All',preview='',checked=false,passed=false
@@ -808,15 +1441,16 @@ function start(){
  if(!queue.length)addFrom(remaining,5,5)
  state.queue=queue;state.stage=state.pos=0
 }
-const sources={"25610":["Robert Louis Stevenson","A Child's Garden of Verses"],"76703":["Christina Georgina Rossetti","Sing-song"],"3163":["John Burroughs","Birds and Bees, Sharp Eyes, and Other Papers"],"205":["Henry David Thoreau","Walden, and On The Duty Of Civil Disobedience"],"19994":["Aesop","The Aesop for Children"],"11":["Lewis Carroll","Alice's Adventures in Wonderland"],"12":["Lewis Carroll","Through the Looking-Glass"],"55":["L. Frank Baum","The Wonderful Wizard of Oz"],"289":["Kenneth Grahame","The Wind in the Willows"],"113":["Frances Hodgson Burnett","The Secret Garden"],"514":["Louisa May Alcott","Little Women"],"2591":["Jacob and Wilhelm Grimm","Grimms' Fairy Tales"],"23661":["E. Nesbit","The Book of Dragons"],"236":["Rudyard Kipling","The Jungle Book"]}
-const refs={"wash":[205,111978],"eight":[12,142305],"pick":[12,144221],"yellow":[25610,35560],"jump":[55,59313],"ride":[514,278150],"buy":[12,77903],"write":[514,893637],"ate":[236,124524],"four":[514,248282],"clean":[25610,17730],"drink":[25610,39876],"six":[11,79689],"pull":[514,884736],"draw":[11,82606],"seven":[12,75862],"start":[289,8995],"hot":[23661,23157],"cut":[25610,30409],"funny":[514,60696],"carry":[12,105816],"warm":[76703,5978],"brown":[25610,49270],"ran":[113,218455],"five":[12,146227],"fall":[76703,28403],"ten":[113,416181],"around":[25610,9607],"fast":[12,68508],"black":[25610,32826],"small":[25610,35668],"hold":[12,16682],"together":[113,213218],"full":[12,111534],"today":[113,74202],"gave":[12,146474],"pretty":[514,58253],"open":[12,121405],"laugh":[113,265936],"show":[19994,46044],"under":[113,270257],"because":[113,395072],"use":[514,654895],"hurt":[113,357025],"blue":[25610,26883],"grow":[113,13956],"light":[514,687277],"red":[25610,35560],"new":[514,697862],"three":[23661,211200],"thank":[514,511378],"sit":[113,204460],"sleep":[236,74047],"those":[23661,107247],"fly":[76703,27262],"walk":[25610,22836],"green":[113,61811],"goes":[25610,53722],"sing":[113,392364],"read":[23661,10418],"cold":[76703,6054],"myself":[113,379998],"run":[236,245301],"both":[113,428094],"found":[514,855476],"big":[19994,13088],"ask":[12,151485],"bring":[514,977912],"stop":[289,89355],"far":[514,966893],"kind":[55,177996],"eat":[76703,28149],"soon":[19994,63682],"white":[113,333846],"which":[514,270672],"work":[76703,12968],"own":[205,209962],"put":[19994,105359],"best":[514,272287],"upon":[25610,19494],"round":[23661,107954],"call":[113,56239],"these":[113,224935],"every":[25610,8746],"its":[236,8980],"many":[76703,13724],"two":[205,77736],"play":[236,48415],"live":[23661,215781],"once":[19994,130208],"please":[12,54219],"keep":[514,816057],"yes":[514,841308],"first":[55,58751],"find":[76703,19824],"after":[76703,12968],"try":[12,124214],"help":[55,50370],"saw":[25610,9006],"wish":[514,251106],"right":[514,776414],"made":[11,117461],"always":[289,154658],"better":[11,131844],"done":[19994,51986],"over":[289,6343],"before":[113,223546],"off":[289,140074],"into":[113,270545],"went":[11,85174],"some":[12,154664],"their":[289,93955],"our":[25610,45728],"just":[289,214626],"old":[12,90702],"does":[76703,27999],"make":[113,185929],"give":[236,9007],"may":[113,168193],"long":[12,131510],"came":[113,193579],"going":[113,290145],"any":[205,259797],"got":[3163,291708],"take":[55,201316],"much":[205,22771],"away":[113,194680],"down":[25610,27234],"said":[23661,88673],"want":[113,142959],"been":[289,52365],"from":[12,28780],"say":[76703,31042],"or":[25610,8025],"let":[205,394629],"us":[236,58743],"only":[289,304403],"think":[113,22693],"look":[113,142322],"too":[55,171273],"who":[113,317917],"good":[514,26281],"well":[76703,22808],"again":[55,147206],"get":[11,61884],"could":[76703,13014],"must":[19994,106630],"has":[289,79884],"an":[76703,12726],"here":[25610,9677],"why":[19994,105359],"tell":[289,69454],"would":[113,332334],"where":[12,28780],"by":[76703,20462],"were":[205,267094],"am":[12,49948],"very":[55,177996],"when":[55,177606],"shall":[514,22746],"little":[514,767662],"them":[113,46222],"never":[55,86550],"out":[55,82992],"had":[113,27186],"about":[113,425531],"can":[55,39735],"then":[514,151351],"see":[289,68394],"up":[289,2508],"one":[113,295692],"as":[76703,10330],"come":[12,61383],"know":[113,197618],"your":[19994,107127],"go":[113,257667],"no":[113,155281],"there":[55,18374],"did":[113,59961],"don't":[113,248917],"will":[55,102022],"if":[514,106027],"his":[236,32865],"now":[11,53535],"like":[113,383234],"her":[55,111970],"this":[289,2644],"we":[55,68572],"how":[55,27181],"she":[113,323648],"him":[514,298064],"they":[11,80957],"on":[25610,9643],"so":[55,175875],"with":[514,743718],"at":[113,150494],"have":[514,49402],"be":[12,147571],"all":[11,42036],"my":[25610,8782],"are":[514,496588],"not":[205,388463],"for":[12,122654],"but":[55,75046],"do":[113,167431],"me":[12,89701],"that":[113,184599],"what":[55,39735],"was":[289,191308],"he":[514,422582],"in":[25610,7813],"of":[514,336797],"is":[19994,73369],"it":[514,191890],"a":[76703,13724],"to":[514,422127],"you":[514,826250],"and":[76703,28039],"i":[76703,11009],"the":[25610,27234],"apple":[2591,314595],"baby":[76703,28126],"ball":[2591,86766],"bed":[25610,7919],"bell":[76703,20094],"bird":[514,767662],"birthday":[514,1001152],"boat":[289,7999],"box":[55,90346],"boy":[113,333401],"bread":[25610,28448],"brother":[113,205271],"cake":[514,506790],"car":[289,132301],"chair":[113,323094],"christmas":[514,29503],"day":[76703,13837],"dog":[236,262002],"door":[76703,15386],"duck":[3163,197758],"egg":[236,194069],"eye":[25610,8854],"farm":[205,349112],"farmer":[19994,74457],"father":[76703,28039],"feet":[25610,28416],"fire":[76703,25585],"fish":[2591,80087],"floor":[113,240589],"flower":[3163,194117],"game":[514,270137],"garden":[113,321168],"girl":[514,115357],"grass":[76703,10145],"hand":[113,258371],"head":[12,121806],"hill":[25610,14828],"home":[76703,27262],"horse":[514,594282],"house":[76703,28351],"leg":[289,67257],"letter":[514,16869],"man":[25610,11393],"men":[76703,13473],"milk":[113,364808],"money":[514,430510],"morning":[514,711413],"mother":[514,26712],"name":[113,58548],"nest":[3163,56794],"night":[25610,7813],"paper":[289,295585],"picture":[113,197159],"pig":[11,71967],"rabbit":[289,241070],"rain":[25610,9607],"ring":[514,406724],"robin":[113,309550],"school":[514,103138],"seed":[205,96616],"sheep":[76703,17194],"shoe":[55,128786],"sister":[76703,29181],"snow":[113,333846],"song":[25610,48843],"squirrel":[514,969356],"sun":[76703,27972],"table":[76703,28487],"thing":[3163,217360],"time":[76703,14126],"top":[289,238841],"toy":[25610,25946],"tree":[25610,9643],"watch":[11,76462],"water":[12,80733],"way":[12,115114],"wind":[76703,24749],"wood":[12,111534],"called":[514,15890],"each":[12,58160],"more":[25610,25799],"people":[25610,8820],"words":[11,114210],"air":[25610,27234],"also":[113,368858],"another":[514,581820],"answer":[12,142918],"change":[76703,26756],"different":[113,170159],"large":[236,3391],"learn":[514,272823],"line":[236,272975],"means":[19994,52847],"most":[23661,155739],"need":[514,326265],"page":[514,349609],"place":[113,360503],"same":[11,74913],"should":[19994,74926],"sound":[205,260325],"still":[113,83907],"study":[514,364838],"such":[25610,23796],"through":[514,305541],"turn":[236,239343],"world":[113,206992],"years":[76703,14072],"almost":[289,140961],"began":[289,56518],"between":[76703,15071],"book":[12,89539],"city":[55,28149],"family":[236,262841],"few":[113,348862],"food":[25610,17697],"hard":[205,613014],"hear":[514,66221],"idea":[19994,40031],"important":[289,30758],"it's":[76703,12838],"last":[289,251046],"late":[25610,43213],"left":[76703,17145],"life":[25610,23796],"list":[12,45552],"might":[113,179528],"mile":[76703,17088],"mountains":[514,251542],"near":[514,55834],"next":[113,203429],"often":[514,830024],"real":[113,179455],"river":[289,37655],"sea":[25610,9713],"second":[113,319895],"side":[76703,23811],"something":[25610,48871],"story":[11,80613],"talk":[113,101953],"took":[11,126766],"until":[76703,17428],"without":[236,48919],"back":[236,119980],"cat":[19994,89167],"children":[23661,169538],"window":[113,280817],"other":[12,145486],"end":[19994,37573],"great":[514,270341],"move":[236,191580],"close":[25610,29778],"eyes":[113,194702],"face":[113,134330],"leave":[236,266307],"young":[236,3417],"birds":[76703,14463],"cried":[113,370266],"early":[514,64939],"easy":[289,20156],"ever":[205,364566],"field":[25610,9643],"friends":[55,139314],"heard":[113,5905],"hours":[76703,13837],"king":[2591,74739],"knew":[514,318060],"listen":[19994,74952],"music":[19994,40928],"plan":[19994,94969],"room":[113,203429],"ship":[25610,13934],"short":[113,371442],"slowly":[23661,129850],"stand":[76703,28754],"sure":[113,67859],"told":[514,288708],"town":[12,115082],"true":[236,63316],"voice":[12,14396],"behind":[236,174784],"cannot":[55,102140],"clear":[76703,11901],"dark":[23661,184659],"dry":[289,257387],"feel":[55,162985],"fine":[289,2644],"happy":[76703,17783],"friend":[2591,96491],"smile":[113,218711],"hungry":[289,89389],"gone":[236,241423],"ready":[236,257279],"afraid":[289,166817],"outside":[289,143385],"inside":[289,9387],"busy":[514,830086],"nine":[12,153008],"wall":[113,61282],"wait":[55,63045],"asleep":[236,125393]}
+const sources={"25610":["Robert Louis Stevenson","A Child's Garden of Verses"],"76703":["Christina Georgina Rossetti","Sing-song"],"3163":["John Burroughs","Birds and Bees, Sharp Eyes, and Other Papers"],"205":["Henry David Thoreau","Walden, and On The Duty Of Civil Disobedience"],"19994":["Aesop","The Aesop for Children"],"11":["Lewis Carroll","Alice's Adventures in Wonderland"],"12":["Lewis Carroll","Through the Looking-Glass"],"55":["L. Frank Baum","The Wonderful Wizard of Oz"],"289":["Kenneth Grahame","The Wind in the Willows"],"113":["Frances Hodgson Burnett","The Secret Garden"],"514":["Louisa May Alcott","Little Women"],"2591":["Jacob and Wilhelm Grimm","Grimms' Fairy Tales"],"23661":["E. Nesbit","The Book of Dragons"],"236":["Rudyard Kipling","The Jungle Book"],"1605":["James Stephens","The Crock of Gold"],"146":["Frances Hodgson Burnett","A Little Princess"],"141":["Jane Austen","Mansfield Park"],"520":["L. Frank Baum","The Life and Adventures of Santa Claus"],"479":["Frances Hodgson Burnett","Little Lord Fauntleroy"],"24409":["A. S. Packard","Our Common Insects"],"45":["L. M. Montgomery","Anne of Green Gables"],"2005":["P. G. Wodehouse","Piccadilly Jim"],"1154":["Hugh Lofting","The Voyages of Doctor Dolittle"],"5230":["H. G. Wells","The Invisible Man: A Grotesque Romance"],"325":["George MacDonald","Phantastes: A Faerie Romance for Men and Women"],"2226":["Rudyard Kipling","Kim"],"139":["Arthur Conan Doyle","The Lost World"],"1013":["H. G. Wells","The First Men in the Moon"],"5343":["L. M. Montgomery","Rainbow Valley"],"1400":["Charles Dickens","Great Expectations"],"861":["John M. Bacon","The Dominion of the Air: The Story of Aerial Navigation"],"271":["Anna Sewell","Black Beauty"],"1227":["Charles Darwin","The Expression of the Emotions in Man and Animals"],"16":["J. M. Barrie","Peter Pan"],"2701":["Herman Melville","Moby Dick; Or, The Whale"],"1184":["Alexandre Dumas","The Count of Monte Cristo"],"174":["Oscar Wilde","The Picture of Dorian Gray"],"16389":["Elizabeth Von Arnim","The Enchanted April"],"18614":["Elizabeth Lewis","At the Back of the North Wind"],"37532":["Elizabeth W. Grierson","The Scottish Fairy Book"],"46":["Charles Dickens","A Christmas Carol in Prose; Being a Ghost Story of Christmas"],"420":["L. Frank Baum","Dorothy and the Wizard in Oz"],"17314":["E. Nesbit","Five Children and It"],"54":["L. Frank Baum","The Marvelous Land of Oz"],"950":["Victor Appleton","Tom Swift and His Electric Runabout; Or, The Speediest Car on the Road"],"701":["John Ruskin","The King of the Golden River"],"13649":["Edward Lear","Laughable Lyrics"],"1916":["Nathaniel Hawthorne","The Great Stone Face, and Other Tales of the White Mountains"],"1467":["Charles Dickens","Some Christmas Stories"],"16643":["Ralph Waldo Emerson","Essays by Ralph Waldo Emerson"],"425":["Robert Louis Stevenson","Familiar Studies of Men and Books"],"1695":["G. K. Chesterton","The Man Who Was Thursday: A Nightmare"],"1322":["Walt Whitman","Leaves of Grass"],"2892":["James Stephens","Irish Fairy Tales"],"1327":["Elizabeth Von Arnim","Elizabeth and Her German Garden"],"100":["William Shakespeare","The Complete Works of William Shakespeare"],"28553":["Archibald Williams","How it Works"],"2781":["Rudyard Kipling","Just so stories"],"242":["Willa Cather","My Ántonia"],"47961":["Edwin Tenney Brewster","Natural Wonders"],"697":["George MacDonald","The Light Princess"],"8164":["P. G. Wodehouse","My man Jeeves"],"74":["Mark Twain","The Adventures of Tom Sawyer, Complete"],"103":["Jules Verne","Around the World in Eighty Days"],"501":["Hugh Lofting","The Story of Doctor Dolittle"],"94":["Willa Cather","Alexander's Bridge"],"83":["Jules Verne","From the Earth to the moon; and, round the moon"],"1342":["Jane Austen","Pride and Prejudice"],"1837":["Mark Twain","The Prince and the Pauper"],"1934":["William Blake","Songs of Innocence and of Experience"],"27455":["Allen Chapman","The Radio Boys at the Sending Station; Or, Making Good in the Wireless Room"],"2020":["Edgar Rice Burroughs","Tarzan the Terrible"],"2097":["Arthur Conan Doyle","The Sign of the Four"],"21":["Aesop","Three hundred Aesop’s fables"],"708":["George MacDonald","The Princess and the Goblin"],"24737":["Padraic Colum","The Children of Odin: The Book of Northern Myths"],"2274":["Arnold Bennett","How to Live on 24 Hours a Day"],"25519":["L. Frank Baum","Little Wizard Stories of Oz"],"76":["Mark Twain","Adventures of Huckleberry Finn"],"11639":["James Branch Cabell","Figures of Earth: A Comedy of Appearances"],"1661":["Arthur Conan Doyle","The Adventures of Sherlock Holmes"],"730":["Charles Dickens","Oliver Twist"],"14883":["Martha Finley","Grandmother Elsie"],"120":["Robert Louis Stevenson","Treasure Island"],"1260":["Charlotte Brontë","Jane Eyre: An Autobiography"],"201":["Edwin Abbott Abbott","Flatland: A Romance of Many Dimensions"],"8130":["Lafcadio Hearn","Glimpses of Unfamiliar Japan: First Series"]}
+const refs={"wash":[205,111978],"eight":[12,142305],"pick":[12,144221],"yellow":[25610,35560],"jump":[55,59313],"ride":[514,278150],"buy":[12,77903],"write":[514,893637],"ate":[236,124524],"four":[514,248282],"clean":[25610,17730],"drink":[25610,39876],"six":[11,79689],"pull":[514,884736],"draw":[11,82606],"seven":[12,75862],"start":[289,8995],"hot":[23661,23157],"cut":[25610,30409],"funny":[514,60696],"carry":[12,105816],"warm":[76703,5978],"brown":[25610,49270],"ran":[113,218455],"five":[12,146227],"fall":[76703,28403],"ten":[113,416181],"around":[25610,9607],"fast":[12,68508],"black":[25610,32826],"small":[25610,35668],"hold":[12,16682],"together":[113,213218],"full":[12,111534],"today":[113,74202],"gave":[12,146474],"pretty":[514,58253],"open":[12,121405],"laugh":[113,265936],"show":[19994,46044],"under":[113,270257],"because":[113,395072],"use":[514,654895],"hurt":[113,357025],"blue":[25610,26883],"grow":[113,13956],"light":[514,687277],"red":[25610,35560],"new":[514,697862],"three":[23661,211200],"thank":[514,511378],"sit":[113,204460],"sleep":[236,74047],"those":[23661,107247],"fly":[76703,27262],"walk":[25610,22836],"green":[113,61811],"goes":[25610,53722],"sing":[113,392364],"read":[23661,10418],"cold":[76703,6054],"myself":[113,379998],"run":[236,245301],"both":[113,428094],"found":[514,855476],"big":[19994,13088],"ask":[12,151485],"bring":[514,977912],"stop":[289,89355],"far":[514,966893],"kind":[55,177996],"eat":[76703,28149],"soon":[19994,63682],"white":[113,333846],"which":[514,270672],"work":[76703,12968],"own":[205,209962],"put":[19994,105359],"best":[514,272287],"upon":[25610,19494],"round":[23661,107954],"call":[113,56239],"these":[113,224935],"every":[25610,8746],"its":[236,8980],"many":[76703,13724],"two":[205,77736],"play":[236,48415],"live":[23661,215781],"once":[19994,130208],"please":[12,54219],"keep":[514,816057],"yes":[514,841308],"first":[55,58751],"find":[76703,19824],"after":[76703,12968],"try":[12,124214],"help":[55,50370],"saw":[25610,9006],"wish":[514,251106],"right":[514,776414],"made":[11,117461],"always":[289,154658],"better":[11,131844],"done":[19994,51986],"over":[289,6343],"before":[113,223546],"off":[289,140074],"into":[113,270545],"went":[11,85174],"some":[12,154664],"their":[289,93955],"our":[25610,45728],"just":[289,214626],"old":[12,90702],"does":[76703,27999],"make":[113,185929],"give":[236,9007],"may":[113,168193],"long":[12,131510],"came":[113,193579],"going":[113,290145],"any":[205,259797],"got":[3163,291708],"take":[55,201316],"much":[205,22771],"away":[113,194680],"down":[25610,27234],"said":[23661,88673],"want":[113,142959],"been":[289,52365],"from":[12,28780],"say":[76703,31042],"or":[25610,8025],"let":[205,394629],"us":[236,58743],"only":[289,304403],"think":[113,22693],"look":[113,142322],"too":[55,171273],"who":[113,317917],"good":[514,26281],"well":[76703,22808],"again":[55,147206],"get":[11,61884],"could":[76703,13014],"must":[19994,106630],"has":[289,79884],"an":[76703,12726],"here":[25610,9677],"why":[19994,105359],"tell":[289,69454],"would":[113,332334],"where":[12,28780],"by":[76703,20462],"were":[205,267094],"am":[12,49948],"very":[55,177996],"when":[55,177606],"shall":[514,22746],"little":[514,767662],"them":[113,46222],"never":[55,86550],"out":[55,82992],"had":[113,27186],"about":[113,425531],"can":[55,39735],"then":[514,151351],"see":[289,68394],"up":[289,2508],"one":[113,295692],"as":[76703,10330],"come":[12,61383],"know":[113,197618],"your":[19994,107127],"go":[113,257667],"no":[113,155281],"there":[55,18374],"did":[113,59961],"don't":[113,248917],"will":[55,102022],"if":[514,106027],"his":[236,32865],"now":[11,53535],"like":[113,383234],"her":[55,111970],"this":[289,2644],"we":[55,68572],"how":[55,27181],"she":[113,323648],"him":[514,298064],"they":[11,80957],"on":[25610,9643],"so":[55,175875],"with":[514,743718],"at":[113,150494],"have":[514,49402],"be":[12,147571],"all":[11,42036],"my":[25610,8782],"are":[514,496588],"not":[205,388463],"for":[12,122654],"but":[55,75046],"do":[113,167431],"me":[12,89701],"that":[113,184599],"what":[55,39735],"was":[289,191308],"he":[514,422582],"in":[25610,7813],"of":[514,336797],"is":[19994,73369],"it":[514,191890],"a":[76703,13724],"to":[514,422127],"you":[514,826250],"and":[76703,28039],"i":[76703,11009],"the":[25610,27234],"apple":[2591,314595],"baby":[76703,28126],"ball":[2591,86766],"bed":[25610,7919],"bell":[76703,20094],"bird":[514,767662],"birthday":[514,1001152],"boat":[289,7999],"box":[55,90346],"boy":[113,333401],"bread":[25610,28448],"brother":[113,205271],"cake":[514,506790],"car":[289,132301],"chair":[113,323094],"christmas":[514,29503],"day":[76703,13837],"dog":[236,262002],"door":[76703,15386],"duck":[3163,197758],"egg":[236,194069],"eye":[25610,8854],"farm":[205,349112],"farmer":[19994,74457],"father":[76703,28039],"feet":[25610,28416],"fire":[76703,25585],"fish":[2591,80087],"floor":[113,240589],"flower":[3163,194117],"game":[514,270137],"garden":[113,321168],"girl":[514,115357],"grass":[76703,10145],"hand":[113,258371],"head":[12,121806],"hill":[25610,14828],"home":[76703,27262],"horse":[514,594282],"house":[76703,28351],"leg":[289,67257],"letter":[514,16869],"man":[25610,11393],"men":[76703,13473],"milk":[113,364808],"money":[514,430510],"morning":[514,711413],"mother":[514,26712],"name":[113,58548],"nest":[3163,56794],"night":[25610,7813],"paper":[289,295585],"picture":[113,197159],"pig":[11,71967],"rabbit":[289,241070],"rain":[25610,9607],"ring":[514,406724],"robin":[113,309550],"school":[514,103138],"seed":[205,96616],"sheep":[76703,17194],"shoe":[55,128786],"sister":[76703,29181],"snow":[113,333846],"song":[25610,48843],"squirrel":[514,969356],"sun":[76703,27972],"table":[76703,28487],"thing":[3163,217360],"time":[76703,14126],"top":[289,238841],"toy":[25610,25946],"tree":[25610,9643],"watch":[11,76462],"water":[12,80733],"way":[12,115114],"wind":[76703,24749],"wood":[12,111534],"called":[514,15890],"each":[12,58160],"more":[25610,25799],"people":[25610,8820],"words":[11,114210],"air":[25610,27234],"also":[113,368858],"another":[514,581820],"answer":[12,142918],"change":[76703,26756],"different":[113,170159],"large":[236,3391],"learn":[514,272823],"line":[236,272975],"means":[19994,52847],"most":[23661,155739],"need":[514,326265],"page":[514,349609],"place":[113,360503],"same":[11,74913],"should":[19994,74926],"sound":[205,260325],"still":[113,83907],"study":[514,364838],"such":[25610,23796],"through":[514,305541],"turn":[236,239343],"world":[113,206992],"years":[76703,14072],"almost":[289,140961],"began":[289,56518],"between":[76703,15071],"book":[12,89539],"city":[55,28149],"family":[236,262841],"few":[113,348862],"food":[25610,17697],"hard":[205,613014],"hear":[514,66221],"idea":[19994,40031],"important":[289,30758],"it's":[76703,12838],"last":[289,251046],"late":[25610,43213],"left":[76703,17145],"life":[25610,23796],"list":[12,45552],"might":[113,179528],"mile":[76703,17088],"mountains":[514,251542],"near":[514,55834],"next":[113,203429],"often":[514,830024],"real":[113,179455],"river":[289,37655],"sea":[25610,9713],"second":[113,319895],"side":[76703,23811],"something":[25610,48871],"story":[11,80613],"talk":[113,101953],"took":[11,126766],"until":[76703,17428],"without":[236,48919],"back":[236,119980],"cat":[19994,89167],"children":[23661,169538],"window":[113,280817],"other":[12,145486],"end":[19994,37573],"great":[514,270341],"move":[236,191580],"close":[25610,29778],"eyes":[113,194702],"face":[113,134330],"leave":[236,266307],"young":[236,3417],"birds":[76703,14463],"cried":[113,370266],"early":[514,64939],"easy":[289,20156],"ever":[205,364566],"field":[25610,9643],"friends":[55,139314],"heard":[113,5905],"hours":[76703,13837],"king":[2591,74739],"knew":[514,318060],"listen":[19994,74952],"music":[19994,40928],"plan":[19994,94969],"room":[113,203429],"ship":[25610,13934],"short":[113,371442],"slowly":[23661,129850],"stand":[76703,28754],"sure":[113,67859],"told":[514,288708],"town":[12,115082],"true":[236,63316],"voice":[12,14396],"behind":[236,174784],"cannot":[55,102140],"clear":[76703,11901],"dark":[23661,184659],"dry":[289,257387],"feel":[55,162985],"fine":[289,2644],"happy":[76703,17783],"friend":[2591,96491],"smile":[113,218711],"hungry":[289,89389],"gone":[236,241423],"ready":[236,257279],"afraid":[289,166817],"outside":[289,143385],"inside":[289,9387],"busy":[514,830086],"nine":[12,153008],"wall":[113,61282],"wait":[55,63045],"asleep":[236,125393],"bear":[236,47246],"chicken":[514,526768],"coat":[236,139908],"corn":[205,96617],"cow":[1605,272552],"doll":[146,93204],"goodbye":[76703,30618],"ground":[141,609105],"kitty":[12,9060],"party":[146,280775],"santa claus":[520,139522],"stick":[479,171024],"street":[12,134055],"number":[24409,258123],"part":[23661,44886],"than":[45,201212],"america":[2005,152778],"animal":[1154,35854],"even":[113,240564],"follow":[5230,210005],"form":[325,9794],"land":[2226,212908],"point":[139,23238],"sentence":[1013,203832],"set":[141,631999],"spell":[479,246210],"things":[514,11871],"above":[5343,73589],"add":[1400,494830],"along":[25610,52100],"begin":[514,84851],"being":[5343,139012],"below":[1013,232148],"country":[205,349614],"earth":[861,347835],"enough":[45,56173],"example":[271,67349],"group":[1400,271600],"high":[1154,116225],"indian":[1227,258181],"miss":[479,21753],"plant":[113,144085],"seem":[514,937794],"sometimes":[16,45650],"state":[141,844940],"thought":[514,108025],"while":[2226,527655],"across":[146,199498],"against":[2226,490281],"area":[2701,165667],"become":[141,587697],"body":[146,41725],"certain":[139,309718],"color":[514,336907],"complete":[514,618488],"covered":[146,240178],"didn't":[45,146328],"during":[1184,2124184],"figure":[174,121559],"happened":[23661,32967],"himself":[479,184687],"however":[12,51468],"hundred":[236,142515],"i'll":[514,654896],"low":[514,409067],"map":[1154,152926],"mark":[16389,217536],"measure":[24409,20233],"north":[18614,9877],"notice":[139,233448],"numeral":[1013,371677],"order":[1605,18518],"passed":[37532,315374],"pattern":[46,30564],"piece":[289,146322],"problem":[139,188734],"products":[420,111987],"pulled":[17314,189143],"questions":[54,222210],"reached":[16,82980],"remember":[289,124733],"rock":[1184,1636065],"seen":[12,134308],"several":[16389,355565],"since":[950,20240],"south":[2226,399470],"space":[5230,82017],"step":[45,478694],"toward":[205,424648],"travel":[2226,55344],"unit":[1013,337432],"usually":[701,21720],"vowel":[141,732086],"war":[2226,439694],"waves":[19994,55534],"whole":[325,94385],"able":[13649,33249],"ago":[16,253918],"among":[141,219068],"base":[2005,59978],"became":[55,145473],"brought":[420,195216],"building":[141,103099],"built":[1916,53853],"carefully":[420,40538],"check":[141,499496],"circle":[420,205434],"class":[45,331390],"common":[2226,80745],"contain":[1184,1395941],"correct":[1467,69964],"course":[45,130794],"decided":[55,135574],"deep":[13649,13979],"english":[2226,202570],"equation":[16643,100713],"explain":[16389,344577],"fact":[425,13149],"filled":[2226,26267],"finally":[55,21596],"force":[205,617619],"front":[289,57332],"government":[2226,54338],"half":[420,111496],"heat":[141,132970],"heavy":[1695,32660],"inches":[5230,227393],"include":[1322,203659],"island":[236,146079],"known":[2892,319718],"language":[1154,39639],"less":[2892,171549],"machine":[17314,248272],"material":[1327,168174],"minutes":[146,71261],"note":[146,316538],"nothing":[113,64543],"noun":[100,1807437],"object":[1695,31634],"ocean":[1154,7163],"oh":[514,577380],"pair":[514,10980],"person":[146,166808],"plane":[28553,228215],"power":[325,204546],"produce":[1184,1313149],"quickly":[3163,114127],"rest":[2781,43691],"road":[2226,267779],"rule":[12,75060],"scientists":[1322,568474],"shape":[1154,253914],"shown":[174,223208],"size":[11,51764],"special":[289,242133],"stars":[76703,31318],"stay":[113,3774],"stood":[113,58585],"strong":[2226,375140],"surface":[420,114019],"system":[425,206526],"though":[420,19389],"thousands":[25610,18780],"understand":[16,136750],"verb":[514,695941],"week":[45,149253],"wheels":[2591,113418],"yet":[113,416446],"anything":[514,279511],"arms":[242,277029],"beautiful":[289,160931],"believe":[514,977030],"beside":[5343,224653],"bill":[5230,60204],"can't":[45,549854],"cause":[420,29351],"cells":[47961,330220],"center":[139,186072],"clothes":[45,27622],"dance":[16,150767],"describe":[325,50833],"developed":[45,247233],"difference":[19994,107459],"direction":[325,101265],"discovered":[16389,197149],"distance":[12,104386],"divided":[236,109195],"drive":[17314,89930],"drop":[697,1170],"edge":[8164,54228],"eggs":[236,174728],"energy":[74,23533],"europe":[103,168204],"exercise":[146,192395],"farmers":[501,108913],"felt":[141,847986],"finished":[1013,160569],"flowers":[94,57314],"forest":[520,18237],"general":[1467,85428],"heart":[55,164005],"held":[146,329546],"instruments":[74,77605],"interest":[1013,165742],"job":[242,208971],"kept":[5230,159782],"lay":[5230,80089],"legs":[54,39421],"length":[1467,25842],"love":[479,33222],"main":[1322,16577],"matter":[16,188795],"meet":[1013,160187],"members":[83,81845],"million":[1184,1360341],"mind":[2591,57632],"months":[12,91076],"moon":[697,1222],"paint":[520,58420],"paragraph":[1184,2003099],"past":[1154,109756],"perhaps":[113,285406],"picked":[420,112830],"present":[479,198098],"probably":[94,146634],"race":[950,218907],"raised":[5230,98937],"reason":[520,65326],"record":[950,110381],"region":[325,56159],"represent":[1695,43208],"return":[16,52817],"root":[1605,74389],"sat":[113,280789],"sign":[520,80676],"simple":[19994,120805],"site":[24409,260843],"sky":[13649,34372],"soft":[113,257551],"square":[146,157853],"store":[479,290032],"subject":[5343,235209],"suddenly":[139,280962],"sum":[1327,133355],"summer":[113,170836],"syllables":[1342,113708],"teacher":[2226,404278],"test":[1837,226422],"third":[1013,284955],"train":[1695,204877],"weather":[479,18447],"west":[2005,163061],"whether":[12,59130],"wide":[2591,300290],"wild":[113,171147],"winter":[501,32601],"written":[146,352629],"act":[514,39826],"africa":[501,42766],"age":[19994,135383],"already":[141,580291],"although":[2892,332480],"amount":[139,404192],"angle":[1184,474461],"appear":[1934,31561],"beat":[27455,238974],"bottom":[205,577935],"bright":[242,82163],"broken":[1154,16442],"build":[16,98120],"care":[113,204182],"case":[425,99540],"century":[1184,2362249],"consonant":[2020,522745],"copy":[139,24715],"couldn't":[23661,90129],"count":[205,174420],"cross":[55,167334],"dictionary":[16643,48033],"died":[113,192557],"dress":[113,37799],"either":[45,411032],"everyone":[514,341233],"everything":[514,195707],"exactly":[16,38464],"factors":[2097,11357],"fight":[16,132687],"fingers":[5230,72484],"fraction":[21,136028],"free":[2226,378305],"french":[146,36415],"gold":[708,37569],"hair":[2591,120841],"hole":[420,80424],"hope":[55,163589],"ice":[2226,378530],"instead":[16,203422],"iron":[1695,32660],"jumped":[1013,105466],"killed":[236,10036],"lake":[205,349614],"laughed":[37532,71833],"lead":[420,30244],"let's":[289,119802],"lot":[113,191511],"melody":[325,235382],"metal":[24737,61958],"method":[2005,164947],"middle":[514,157714],"moment":[11,14617],"nation":[23661,84464],"natural":[16389,226066],"per":[27455,143981],"phrase":[174,138449],"poor":[113,332743],"possible":[45,106311],"pounds":[16389,44850],"pushed":[146,304042],"quiet":[5230,80089],"quite":[141,90047],"remain":[12,142859],"result":[139,67785],"rolled":[139,202010],"sail":[501,38103],"scale":[11,17168],"section":[1695,73935],"smiled":[479,103630],"soil":[139,233448],"solve":[27455,238498],"someone":[2591,467075],"son":[94,60105],"speak":[45,198747],"speed":[236,56803],"spring":[113,280656],"stone":[501,128018],"surprise":[141,169171],"tall":[2226,92747],"temperature":[1013,271701],"themselves":[2226,471175],"tiny":[16389,96110],"trip":[1154,389973],"type":[174,351845],"village":[16389,383568],"within":[325,161829],"wonder":[113,309411],"alone":[2781,63862],"art":[2274,56848],"bad":[514,684956],"bank":[25519,58660],"bit":[45,146328],"break":[236,82510],"burning":[5343,270745],"business":[271,297031],"captain":[16,66477],"catch":[236,189563],"caught":[1605,254752],"cents":[76,99667],"child":[23661,120175],"choose":[514,593753],"climbed":[13649,21329],"cloud":[12,68463],"coast":[325,236212],"continued":[16389,214452],"control":[139,6852],"cool":[236,47885],"cost":[16,226667],"decimal":[11639,340361],"desert":[55,167334],"design":[3163,294078],"direct":[1184,2336538],"drawing":[861,347835],"ears":[54,36529],"east":[141,309435],"else":[1934,7442],"engine":[27455,16476],"england":[16,131855],"equal":[2226,212151],"experiment":[11,101865],"express":[141,631763],"feeling":[45,541864],"fell":[23661,81451],"flow":[697,36762],"foot":[1605,74389],"gas":[103,36731],"glass":[25610,31903],"god":[514,340756],"grew":[16,253918],"history":[16389,226066],"human":[2226,345256],"hunting":[236,65477],"increase":[479,160398],"information":[950,65842],"itself":[16389,231891],"joined":[146,349399],"key":[5230,227035],"lady":[18614,96798],"law":[236,16415],"least":[146,85550],"lost":[1934,7442],"maybe":[45,529954],"mouth":[17314,235400],"pay":[514,375670],"period":[174,410902],"plains":[2226,526989],"practice":[45,149253],"president":[1695,216530],"received":[13649,9798],"report":[289,42132],"rise":[141,392927],"row":[514,884117],"save":[37532,161585],"seeds":[113,140790],"sent":[113,245705],"separate":[139,202471],"serve":[113,244960],"shouted":[5343,221400],"single":[514,362768],"skin":[19994,59874],"statement":[514,710033],"straight":[236,260519],"strange":[55,83312],"students":[1322,732758],"suppose":[113,10174],"symbols":[139,382787],"team":[520,126413],"touch":[45,172104],"trouble":[289,140853],"uncle":[113,14747],"valley":[113,407390],"visit":[19994,94704],"wear":[141,468263],"whose":[113,142386],"wire":[2781,119685],"woman":[113,104268],"wrote":[146,316538],"yard":[45,24794],"you're":[11,78970],"yourself":[45,550711],"addition":[12,142052],"army":[23661,48662],"belong":[479,140424],"block":[236,108116],"blood":[236,259740],"blow":[2226,501261],"board":[861,435565],"bones":[236,57182],"branches":[12,85613],"cattle":[19994,74300],"chief":[1154,328888],"compare":[19994,80239],"compound":[23661,137487],"consider":[12,75414],"cook":[16389,131539],"corner":[1695,146449],"crops":[2226,64544],"crowd":[1154,133800],"current":[950,114844],"doctor":[514,372449],"dollars":[950,177203],"electric":[950,164214],"elements":[1013,178751],"enjoy":[514,293029],"entered":[2226,55497],"except":[16,1824],"exciting":[5343,126641],"expect":[12,74044],"famous":[45,225546],"fit":[2226,103387],"flat":[113,237896],"fruit":[16389,129648],"fun":[289,269188],"guess":[45,417195],"hat":[1154,392811],"hit":[1013,355175],"indicate":[1661,160445],"industry":[19994,82947],"insects":[24409,344869],"interesting":[45,514372],"japanese":[5343,27436],"lie":[5343,70157],"lifted":[2226,226383],"loud":[54,35283],"major":[1695,34151],"mall":[2005,120014],"meat":[25519,7011],"mine":[514,171692],"modern":[174,351845],"movement":[425,28952],"necessary":[1695,41268],"observe":[420,40538],"park":[174,121135],"particular":[45,359621],"planets":[83,161909],"poem":[12,19152],"pole":[1154,149611],"position":[5230,213253],"process":[139,82086],"property":[16389,356904],"provide":[1695,305886],"rather":[45,30311],"rhythm":[16643,337380],"rich":[205,194016],"safe":[514,159793],"sand":[17314,45313],"science":[950,23364],"sell":[12,134055],"send":[16,241060],"sense":[1605,189810],"sharp":[55,113890],"shoulder":[242,409078],"sight":[2591,458680],"silent":[141,563038],"soldiers":[242,134968],"spot":[1695,162463],"spread":[1467,114102],"stream":[2892,32014],"string":[708,147875],"suggested":[45,286445],"supply":[514,609842],"swim":[11,138897],"terms":[141,97474],"thick":[146,273830],"thin":[2226,378530],"thus":[236,270829],"tied":[1013,144916],"tone":[146,359183],"trade":[23661,44886],"tube":[950,172879],"value":[23661,155740],"wasn't":[113,325842],"weight":[420,24530],"wife":[45,305285],"wings":[19994,108639],"won't":[55,163589],"action":[1013,63109],"actually":[113,280789],"adjective":[730,51193],"agreed":[2892,119010],"ahead":[18614,66629],"allow":[139,194564],"arrived":[139,130987],"born":[45,73437],"bought":[45,393037],"british":[2226,443446],"capital":[514,65546],"chance":[45,405916],"chart":[139,263481],"church":[18614,37392],"column":[2226,190063],"company":[139,371347],"conditions":[1013,72733],"cotton":[1322,642849],"cows":[2892,311108],"create":[5230,229366],"dead":[18614,133185],"deal":[420,10200],"death":[1322,660972],"details":[8164,118575],"determine":[242,101799],"difficult":[16389,40361],"division":[12,142454],"doesn't":[113,181137],"effect":[16389,168401],"entire":[14883,121577],"especially":[45,201650],"evening":[1695,65499],"experience":[16,103725],"factories":[205,262296],"fair":[12,116066],"fear":[1916,34346],"fig":[11,71968],"forward":[1013,148305],"france":[1184,1380979],"fresh":[113,285406],"greek":[950,22302],"gun":[17314,145687],"hoe":[113,151466],"huge":[1013,223900],"isn't":[23661,212070],"led":[113,425561],"level":[1184,277138],"located":[950,39891],"march":[25610,50036],"match":[45,365223],"molecules":[83,44264],"northern":[76703,11694],"nose":[45,263168],"office":[16,241122],"opposite":[708,16974],"oxygen":[861,343777],"plural":[16389,223893],"prepared":[2226,569326],"printed":[205,196450],"radio":[27455,237382],"repeated":[520,49763],"rope":[501,41864],"rose":[1154,241007],"score":[76703,3903],"seat":[514,205950],"settled":[19994,69309],"shoes":[708,152459],"shop":[12,77506],"similar":[1013,47709],"sir":[420,97542],"smell":[113,265515],"solution":[1837,290140],"southern":[76703,11808],"steel":[120,174086],"stretched":[16389,119657],"substances":[1013,23240],"suffix":[8130,473248],"sugar":[1400,974506],"tools":[74,294383],"total":[1260,335789],"track":[205,209963],"triangle":[201,24176],"truck":[2226,276259],"underline":[1013,17398],"various":[2226,475596],"view":[950,32327],"washington":[514,430071],"we'll":[45,551872],"western":[2781,83135],"win":[236,161677],"women":[514,799497],"workers":[514,276676],"wouldn't":[45,133933],"wrong":[514,840290]}
 const prompts={"why":["Why do you do that?",19994,137764],"which":["Which shall sing?",11,114154],"what":["What do you think of it?",113,22693],"that":["Look at that!",289,283559],"laugh":["Let them laugh.",113,373103],"who":["Who will go first?",55,58751],"when":["When did you come?",514,772388],"where":["Where is it?",113,146251],"how":["How is he?",113,272005],"this":["What is this?",113,211995],"can":["Can I do it?",514,124417],"do":["Yes, I do.",113,125099],"does":["What does it mean?",12,88187],"play":["Where do you play?",113,167870],"jump":["Now show us how far you can jump.",19994,46044],"look":["Look at me!",113,320426],"said":["Yes, he was, he said.",2591,430718],"again":["May I come again?",514,301315],"think":["Do you think so?",514,392686],"know":["I know it.",514,671589]}
 function credit(w,quiz=false){
  const id=db[w].id
  const book=quiz&&prompts[id]?prompts[id][1]:refs[id]?.[0]
  if(!book)return ''
  const [author,title]=sources[book]
- return '<p class="credit">'+author+' · <i>'+title+'</i></p>'
+ const excerpt=!quiz&&(!/^[A-Z]/.test(db[w].line)||!/[.!?]$/.test(db[w].line))
+ return '<p class="credit">'+(excerpt?'Excerpt · ':'')+author+' · <i>'+title+'</i></p>'
 }
 function sentence(w){
  return db[w].line
@@ -826,7 +1460,7 @@ function speak(line=false){
  const w=current()
  if(!window.speechSynthesis){$('#notice').textContent='Speech is unavailable. Try Safari or Chrome.';return}
  speechSynthesis.cancel()
- const cue=['I','a','one','two','to','too','their','there','write','right','by','buy','for','four','no','know','see','our','here','its','your','are','be','new','ate','eight','where','which','would','blue','read','live','use','does','the','red','made','some','in','not','so','or','pull','you','we','my','him'].includes(w)
+ const cue=extension.has(db[w].id)||['I','a','one','two','to','too','their','there','write','right','by','buy','for','four','no','know','see','our','here','its','your','are','be','new','ate','eight','where','which','would','blue','read','live','use','does','the','red','made','some','in','not','so','or','pull','you','we','my','him'].includes(w)
  readAloud(line?sentence(w):state.stage===1&&!preview&&cue?(sentence(w))+' ... '+(w==='read'?'reed':w):w==='a'?'A':w==='read'?'reed':w,line)
 }
 function readAloud(text,line=false){
@@ -889,9 +1523,10 @@ function picture(w){
  const [pos,alt,paths]=entry
  return '<svg class="sketch" role="img" aria-label="'+alt+'" data-pos="'+pos+'" viewBox="0 0 190 90" stroke="#423e39" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">'+paths+'</svg>'
 }
+const variants={color:'colour',center:'centre',practice:'practise',toward:'towards'}
 function card(w){
  const {ipa,meaning,line}=db[w]
- return '<h1>'+w+'</h1><div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example"><blockquote>'+line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>')+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button></div>'
+ return '<h1>'+w+'</h1>'+(variants[w]?'<small>Also spelt '+variants[w]+'</small>':'')+'<div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example"><blockquote>'+line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>')+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button></div>'
 }
 const grammarItems=[[0, "like", "likes", "He likes you.", 113, 250040], [0, "play", "play", "They play all day.", 236, 48415], [0, "go", "goes", "There he goes!", 12, 137241], [0, "have", "has", "She has twelve.", 113, 167371], [0, "have", "have", "I have none.", 514, 273174], [0, "do", "does", "What does the bee do?", 76703, 27999], [0, "do", "do", "Yes, I do.", 113, 125099], [0, "sleep", "sleeps", "He sleeps under the root of this tree.", 23661, 186884], [0, "sing", "sing", "Birds sing in tune", 76703, 14463], [0, "fall", "falls", "It falls on field and tree,", 25610, 9643], [0, "want", "wants", "He wants me to come.", 113, 228602], [0, "make", "makes", "She makes me better.", 113, 213154], [0, "grow", "grows", "The dragon grows small at night!", 23661, 186851], [0, "live", "lives", "He lives in there.", 113, 67435], [0, "come", "comes", "And how fast it comes!", 12, 68508], [0, "be", "is", "This is my garden.", 113, 321168], [0, "be", "am", "And now, who am I?", 12, 49948], [0, "be", "are", "You are the one for that.", 514, 496588], [1, "go", "went", "So they went.", 23661, 44133], [1, "see", "saw", "I saw you.", 514, 256394], [1, "eat", "ate", "He ate and he drank.", 236, 124524], [1, "drink", "drank", "He ate and he drank.", 236, 124524], [1, "do", "did", "I did it!", 113, 349592], [1, "say", "said", "And he said so.", 23661, 88673], [1, "run", "ran", "The dragon ran after her.", 23661, 2424], [1, "fly", "flew", "Just then a Crow flew by.", 19994, 11736], [1, "find", "found", "I found it.", 113, 270245], [1, "come", "came", "I am glad you came.", 113, 193579], [1, "take", "took", "George took no notice.", 23661, 73100], [1, "give", "gave", "Aunt gave me the ring today.", 514, 406724], [1, "shake", "shook", "Alice shook her head.", 12, 121806], [1, "begin", "began", "Colin began to laugh.", 113, 265936], [1, "be", "were", "These were his words.", 205, 267094], [1, "be", "was", "He was a very proud boy.", 113, 333401], [2, "sing", "is singing", "A lark is singing,", 76703, 22910], [2, "sing", "are singing", "And all the birds are singing.", 76703, 26980], [2, "go", "am going", "I am going.", 113, 331119], [2, "go", "are going", "You are going to your uncle.", 113, 14746], [2, "go", "is going", "And now at last the sun is going down behind the wood,", 25610, 18053], [2, "play", "are playing", "When children are playing alone on the green,", 25610, 33438], [2, "sleep", "are sleeping", "Flowers are closed and lambs are sleeping;", 76703, 32255], [2, "get", "are getting", "My stockings are getting tighter.", 113, 131792], [2, "make", "is making", "Magic is making me well!", 113, 341833], [2, "grow", "is growing", "Martha says my hair is growing thicker.", 113, 237855], [2, "do", "is doing", "I wonder what the world is doing now.", 205, 392006], [2, "cry", "are crying", "Whenever the trees are crying aloud,", 25610, 11509]]
 const topics=['Simple present','Simple past','Present continuous']
@@ -949,7 +1584,7 @@ function hearGrammar(){
 let browseUnit=''
 function browseMenu(){
  const active=browseUnit||unitName()
- return '<div class="units"><label for="browse">Unit</label><select id="browse" onchange="browseUnit=this.value;render()">'+[unit1,unit2,'Both units'].map(u=>'<option '+(u===active?'selected ':'')+'value="'+u+'">'+u+' · '+(unitWords.get(u)||words).length+'</option>').join('')+'</select></div>'
+ return '<div class="units"><label for="browse">Unit</label><select id="browse" onchange="browseUnit=this.value;render()">'+[...courses,'All units'].map(u=>'<option '+(u===active?'selected ':'')+'value="'+u+'">'+u+' · '+(unitWords.get(u)||words).length+'</option>').join('')+'</select></div>'
 }
 function voices(){
  return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>/^en[-_]/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'))
@@ -981,7 +1616,7 @@ function render(play=false){
  main.innerHTML=browseMenu()+'<h2>'+page+'</h2><div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
  if(!state.queue.length)start()
  const w=current(),s=state.stage
- if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(unitName()===unit1?'<button class="primary" onclick="choose(unit2)">Start Unit 2 →</button>':'')+'<p></p></article>';return}
+ if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
  state.records[db[w].id]??={};state.records[db[w].id].seen=true;save()
  const line=sentence(w).replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'______')
  const task=s===1?'<button class="audio big" onclick="speak()" aria-label="Play word">'+icon+'</button><h2>Spell the last word you hear.</h2>':'<blockquote style="margin-top:38px">'+line+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>'
@@ -1014,7 +1649,9 @@ function other(){
 function check(show){
  const w=current(),r=state.records[db[w].id],input=$('.answer')
  if(!show&&!input.value.trim()){input.focus();return}
- passed=!show&&norm(input.value)===norm(w)
+ const written=norm(input.value).replace(/ +/g,' ')
+
+ passed=!show&&(written===norm(w)||written===variants[w])
  updateSkill(r,state.stage===1?'spelling':'context',passed)
  if(!passed)r.done=false
  if(!passed){r.miss=(r.miss||0)+1;r.streak=0;r.failed=state.round;r.due=state.round+1}

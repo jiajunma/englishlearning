@@ -16,9 +16,15 @@ function open(store,src=html){
 const store={}
 let app=open(store)
 assert.equal(app.state.test,null)
-assert.equal(app.words.length,420)
+assert.equal(app.words.length,1048)
 for(const w of app.words)assert(app.card(w).includes('<mark>'),w)
-const sourceLines=new Set(require('node:fs').readFileSync(__dirname+'/corpus/candidates.tsv','utf8').split('\n'))
+const read=file=>require('node:fs').readFileSync(__dirname+'/corpus/'+file,'utf8')
+const sourceLines=new Set((read('candidates.tsv')+'\n'+read('extension.tsv')).split('\n'))
+const inventory=read('vocabulary.tsv').trim().split('\n').slice(1).map(line=>line.split('\t')[0])
+for(const w of inventory)assert(app.words.includes(w),w)
+assert.equal(new Set(app.words.map(w=>w.toLowerCase())).size,1048)
+const sourceBooks=JSON.parse(read('sources.json'))
+for(const [id,[book]] of Object.entries(app.refs))assert(sourceBooks[book],id)
 for(const {id,line} of Object.values(app.db)){
  assert(sourceLines.has([...app.refs[id],line].join('\t')),id)
 }
@@ -43,9 +49,17 @@ assert.equal(JSON.stringify(app.state.records),initial)
 app.go('Practice')
 assert.equal(app.current(),'why')
 for(let i=0;app.current();i++){assert(i<1500);app.answer()}
-assert.deepEqual([...app.unitWords.values()].map(a=>a.length),[220,200])
-app.choose('Unit 2 · Everyday English')
-for(let i=0;app.current();i++){assert(i<650);app.answer()}
+assert.deepEqual([...app.unitWords.values()].map(a=>a.length),[220,200,210,210,208])
+for(const unit of [...app.unitWords.keys()].slice(1)){
+ app.choose(unit)
+ for(let i=0;app.current();i++){
+  assert(i<650)
+  assert(app.unitWords.get(unit).includes(app.current()))
+  if(app.state.stage===2)assert(app.main.innerHTML.includes('______'),app.current())
+  app.answer()
+ }
+ assert.equal(app.totals(unit)[0],app.totals(unit)[1])
+}
 assert(app.words.every(w=>app.rec(w).done))
 const migrated={'wordwell-dolch-1':JSON.stringify({records:{I:{done:true},little:{miss:2,due:3,streak:1}},queue:['little'],pos:0,stage:1,round:2})}
 app=open(migrated)
@@ -148,4 +162,4 @@ assert.equal(legacyUnit.unitName(),two)
 assert.deepEqual(legacyUnit.state.queue,['bird','apple'])
 assert.equal(legacyUnit.current(),'bird')
 assert.equal(legacyUnit.status('why'),'Mastered')
-console.log('PASS: 220 + 200 words, unit switching, progress and legacy queue migration')
+console.log('PASS: 1048 words in five units, unit switching, progress and legacy queue migration')
