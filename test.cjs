@@ -7,10 +7,10 @@ function open(store,src=html){
  const speech={cancel(){},speak(u){audio.push(u.text)}}
  function Utterance(text){this.text=text}
  const nodes={'#words':{textContent:src.split('text/plain">')[1].split('</script>')[0]}}
- const document={querySelector(s){return nodes[s]??={focus(){}}},addEventListener(){}}
+ const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {refs,prompts,db,state,begin,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,begin,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){if(state.stage){$('.answer').value=ok?current():'???';next()}next()}}`)(document,{speechSynthesis:speech},localStorage,speech,Utterance)
 }
 const store={}
@@ -85,3 +85,29 @@ for(let i=0;i<20;i++)app.answer(false)
 assert.equal(app.state.test,'result')
 assert.equal(app.state.assessment.correct,0)
 console.log('PASS: assessment, all 362 words, migration, changed vocabulary, recovery and stale tabs')
+
+const practice={}
+let gram=open(practice)
+gram.go('Grammar')
+for(const [k,v,a,t,b,o] of gram.grammarItems)assert(sourceLines.has([b,o,t].join('\t')),v)
+gram.grammarNext(true)
+gram=open(practice);gram.go('Grammar')
+assert.equal(gram.state.grammar.pending,false)
+gram.grammarNext()
+for(let i=0;i<3;i++){
+ gram.topic(i)
+ let steps=0
+ while(gram.grammarQuestion()){
+  assert(++steps<50)
+  const q=gram.grammarQuestion()
+  assert(gram.main.innerHTML.includes('______'))
+  gram.hearGrammar()
+  assert(audio.at(-1).includes('blank'))
+  gram.fill(q[2]);gram.grammarNext()
+  assert.equal(audio.at(-1),q[3])
+  gram.grammarNext()
+ }
+}
+assert.equal(Object.keys(gram.state.grammar.scores).length,46)
+assert.equal(gram.state.test,'welcome')
+console.log('PASS: 46 original grammar lines, answer masking, audio prompts and resume')
