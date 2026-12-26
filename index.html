@@ -64,6 +64,10 @@ svg.sketch{display:block;width:180px;max-width:90%;height:auto;margin:-17px auto
 .unitRow{width:100%;grid-template-columns:1.6fr 1fr 75px;text-align:left;border-bottom:1px solid var(--line);font-size:16px;padding:10px 0}
 .unitRow progress{width:100%}.unitRow span:last-child{text-align:right;font-weight:400}.report{margin:30px 0}
 @media(max-width:550px){.units{grid-template-columns:auto minmax(0,1fr);gap:8px;font-size:14px}.units progress{grid-column:1/-1;width:100%}.unitRow{font-size:14px;gap:8px}}
+nav{gap:16px;flex-wrap:wrap}
+@media(max-width:950px){header{flex-wrap:wrap}header nav{order:3;width:100%;justify-content:space-between}}
+@media(max-width:580px){header nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px}nav button{font-size:14px}}
+h1{font-size:clamp(32px,8vw,76px);overflow-wrap:anywhere}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -511,7 +515,7 @@ const courseOf=w=>foundation.has(db[w].id)?unit1:unit2
 const unitWords=new Map([unit1,unit2].map(name=>[name,words.filter(w=>courseOf(w)===name)]))
 const unitName=()=>unitWords.has(state.unit)?state.unit:unit1
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
-let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:'welcome'},page='Practice',filter='All',preview='',checked=false,passed=false
+let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:null},page='Practice',filter='All',preview='',checked=false,passed=false
 let writable=true,baseline=null
 const rec=w=>state.records[db[w].id]||{},status=w=>rec(w).done?'Mastered':rec(w).miss?'Review':rec(w).seen?'Learning':'New'
 // An unattempted dimension contributes no evidence. Only retire after both tasks.
@@ -568,6 +572,19 @@ function decode(raw){
  }
  const queue=data.queue.map(id=>byId.get(old?norm(id):id))
  const result={...data,records,queue}
+ if(result.test){
+   // Remove old mandatory test queues without discarding previously earned mastery.
+   Object.assign(result,{test:null,queue:[],stage:0,pos:0,round:data.round+1})
+   delete result.pending
+ }
+ const l=result.level
+ if(l!==undefined&&(!l||![1,2,3].includes(l.phase)||!Array.isArray(l.right)||
+    !l.right.every(w=>sample.includes(w))||l.right.length>sample.length||
+    !valid(l.confirmed)||l.confirmed>l.right.length||!valid(l.index)||
+    l.index>=(l.phase===2?l.right.length:sample.length)||
+    (l.pending!==undefined&&typeof l.pending!=='boolean')))delete result.level
+ if(![.65,.8,1].includes(result.rate))delete result.rate
+ if(typeof result.voice!=='string')delete result.voice
  if(queue.some(w=>!w)){
    // Keep archived records, but discard a session that references missing content.
    delete result.pending;Object.assign(result,{queue:[],pos:0,stage:0,test:null,round:data.round+1})
@@ -620,26 +637,53 @@ async function restore(file){
    go('Practice')
  }catch{warn('Could not restore this file. Check the backup and available space.')}
 }
-function begin(test){
- delete state.pending;state.test=test?'spell':null
- state.round++
- state.queue=test?[...sample]:[];state.stage=test?1:0;state.pos=0
- if(test)state.assessment={total:sample.length,correct:0,confirmed:0}
- checked=false;save();render(test)
-}
-function advanceTest(){
- const score=state.assessment
- if(passed){
-   if(state.test==='spell')score.correct++
-   else{score.confirmed++;rec(current()).done=true;rec(current()).streak=1}
- }
- checked=false
- if(++state.pos===state.queue.length){
-   state.pos=0
-   state.queue=state.test==='spell'?state.queue.filter(w=>rec(w).spelled===state.round):[]
-   state.test=state.queue.length?'fill':'result';state.stage=state.queue.length?2:0
- }
+// Level Check has its own position, answers and results. It never grades practice.
+function beginCheck(){
+ state.level={phase:1,index:0,right:[],confirmed:0}
  save();render(true)
+}
+function levelWord(){
+ const l=state.level
+ return l?.phase===1?sample[l.index]:l?.phase===2?l.right[l.index]:null
+}
+function levelAudio(){
+ const w=levelWord()
+ if(!w)return
+ readAloud(state.level.phase===1?prompts[db[w].id][0]+' ... '+w:db[w].line,true)
+}
+function levelAnswer(skip=false){
+ const l=state.level,w=levelWord()
+ if(!w)return
+ if(l.pending===undefined){
+   const value=norm($('.answer').value)
+   if(!skip&&!value)return
+   l.pending=!skip&&value===norm(w)
+ }else{
+   if(l.pending){if(l.phase===1)l.right.push(w);else l.confirmed++}
+   delete l.pending
+   if(++l.index===(l.phase===1?sample.length:l.right.length)){
+     l.phase=l.phase===1&&l.right.length?2:3;l.index=0
+   }
+ }
+ save();render(l.pending===undefined)
+}
+function levelCheck(play){
+ const l=state.level
+ if(!l||l.phase===3){
+   const summary=l?'<h2>'+l.right.length+' / '+sample.length+' spelt correctly</h2><p>'+l.confirmed+' passed both checks.</p>':'<h2>Try 20 words</h2><p>Listen and type the missing word.<br>Then try a new sentence for each correct word.</p>'
+   main.innerHTML='<h2>Level Check</h2><article class="stats">'+summary+'<p>Your practice progress stays the same.</p><button class="primary" onclick="beginCheck()">'+(l?'Try again':'Start check')+'</button></article>'
+   return
+ }
+ const w=levelWord(),first=l.phase===1,line=first?prompts[db[w].id][0]:db[w].line
+ const blank=line.replace(new RegExp('\\b'+w+'\\b','i'),'______')
+ main.innerHTML='<div class="row"><h2>Level Check</h2><small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div><article class="stats"><p class="label">'+(first?'Listen and spell':'Complete the sentence')+'</p><blockquote>'+blank+'</blockquote>'+credit(w,first)+'<button class="listen" onclick="levelAudio()">'+icon+' Listen again</button><input class="entry answer" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div></article><div class="actions"><button class="secondary" onclick="levelAnswer(true)">I don’t know</button><button class="primary" onclick="levelAnswer()">Check</button></div>'
+ if(l.pending!==undefined){
+   $('.answer').readOnly=true;$('.answer').value=w
+   $('.feedback').textContent=(l.pending?'Correct! ':'')+line
+   $('.secondary').disabled=true;$('.primary').textContent='Continue →'
+ }
+ $('.answer').focus()
+ if(play&&l.pending===undefined)levelAudio()
 }
 // The groups affect practice order, never the permanent word ID.
 const families={
@@ -697,7 +741,7 @@ function totals(name){
 }
 function menu(){
  const active=unitName(),[n,total]=totals(active)
- return '<div class="units"><label for="unit">'+(state.test?'After the check':'Unit')+'</label><select id="unit" onchange="choose(this.value)">'+[...unitWords.keys()].map(name=>'<option '+(name===active?'selected ':'')+'value="'+name+'">'+name+' · '+totals(name).join('/')+'</option>').join('')+'</select><progress aria-label="Unit progress" value="'+n+'" max="'+total+'"></progress></div>'
+ return '<div class="units"><label for="unit">'+'Unit'+'</label><select id="unit" onchange="choose(this.value)">'+[...unitWords.keys()].map(name=>'<option '+(name===active?'selected ':'')+'value="'+name+'">'+name+' · '+totals(name).join('/')+'</option>').join('')+'</select><progress aria-label="Unit progress" value="'+n+'" max="'+total+'"></progress></div>'
 }
 function unitReport(){
  return '<section class="report"><h2>Unit progress</h2><small>Words mastered</small>'+[...unitWords.keys()].map(name=>{
@@ -708,7 +752,7 @@ function unitReport(){
 function choose(name){
  if(!unitWords.has(name))return
  const old=unitName()
- if(state.test||old===name){state.unit=name;save();go('Practice');return}
+ if(old===name){state.unit=name;save();go('Practice');return}
  const slots=state.sessions??={}
  if(state.queue.length){
    slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,
@@ -775,16 +819,23 @@ function credit(w,quiz=false){
  return '<p class="credit">'+author+' · <i>'+title+'</i></p>'
 }
 function sentence(w){
- return state.test==='spell'&&!preview ? prompts[db[w].id]?.[0]??db[w].line : db[w].line
+ return db[w].line
 }
 const current=()=>preview||state.queue[state.pos]
 function speak(line=false){
  const w=current()
  if(!window.speechSynthesis){$('#notice').textContent='Speech is unavailable. Try Safari or Chrome.';return}
  speechSynthesis.cancel()
- const cue=state.test==='spell'||['I','a','one','two','to','too','their','there','write','right','by','buy','for','four','no','know','see','our','here','its','your','are','be','new','ate','eight','where','which','would','blue','read','live','use','does','the','red','made','some','in','not','so','or','pull','you','we','my','him'].includes(w)
- const u=new SpeechSynthesisUtterance(line?sentence(w):state.stage===1&&!preview&&cue?(sentence(w))+' ... '+(w==='read'?'reed':w):w==='a'?'A':w==='read'?'reed':w)
- u.lang='en-GB';u.rate=line?.85:.78
+ const cue=['I','a','one','two','to','too','their','there','write','right','by','buy','for','four','no','know','see','our','here','its','your','are','be','new','ate','eight','where','which','would','blue','read','live','use','does','the','red','made','some','in','not','so','or','pull','you','we','my','him'].includes(w)
+ readAloud(line?sentence(w):state.stage===1&&!preview&&cue?(sentence(w))+' ... '+(w==='read'?'reed':w):w==='a'?'A':w==='read'?'reed':w,line)
+}
+function readAloud(text,line=false){
+ if(!window.speechSynthesis){$('#notice').textContent='Audio unavailable.';return}
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(text)
+ const voice=voices().find(v=>v.voiceURI===state.voice)
+ if(voice)u.voice=voice
+ u.lang=voice?.lang||'en-GB';u.rate=state.rate??(line?.85:.78)
  u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('#notice').textContent='Audio unavailable. Check your English voice settings.'}
  speechSynthesis.speak(u)
 }
@@ -893,36 +944,48 @@ function hearGrammar(){
  if(!window.speechSynthesis){$('#notice').textContent='Audio unavailable.';return}
  speechSynthesis.cancel()
  const line=state.grammar.pending!==undefined?q[3]:q[3].replace(new RegExp('\\b'+q[2]+'\\b','i'),' blank ')
- const u=new SpeechSynthesisUtterance(line);u.lang='en-GB';u.rate=.82;speechSynthesis.speak(u)
+ readAloud(line,true)
 }
 let browseUnit=''
 function browseMenu(){
  const active=browseUnit||unitName()
  return '<div class="units"><label for="browse">Unit</label><select id="browse" onchange="browseUnit=this.value;render()">'+[unit1,unit2,'Both units'].map(u=>'<option '+(u===active?'selected ':'')+'value="'+u+'">'+u+' · '+(unitWords.get(u)||words).length+'</option>').join('')+'</select></div>'
 }
+function voices(){
+ return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>/^en[-_]/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'))
+}
+function loadVoices(){
+ const field=$('#voices')
+ if(!field||page!=='Progress'||typeof Option==='undefined')return
+ field.replaceChildren(new Option('English (UK) · default',''))
+ for(const v of voices())field.add(new Option(v.name+' · '+v.lang,v.voiceURI))
+ field.value=state.voice||''
+ if(field.selectedIndex<0)field.selectedIndex=0
+}
+window.speechSynthesis?.addEventListener?.('voiceschanged',loadVoices)
+function audioSettings(){
+ return '<div class="units"><label for="voices">Voice</label><select id="voices" onchange="state.voice=this.value;save();previewVoice()"></select><button onclick="previewVoice()">Listen</button></div><div class="units"><label for="speed">Speed</label><select id="speed" onchange="state.rate=Number(this.value);save();previewVoice()">'+[[.65,'Slow'],[.8,'Gentle'],[1,'Normal']].map(([r,t])=>'<option value="'+r+'" '+(r===(state.rate??.8)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'
+}
+function previewVoice(){readAloud('Which do you like best?',true)}
 function render(play=false){
  window.speechSynthesis?.cancel();$('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
- $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
+ $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
  if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
  if(page==='Grammar')return grammar()
+ if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
- main.innerHTML='<h2>Progress</h2><article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Mastery · 70% spelling, 30% sentence completion</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();return}
+ main.innerHTML='<h2>Progress</h2>'+audioSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Mastery · 70% spelling, 30% sentence completion</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
  if(page!=='Practice'){
  main.innerHTML=browseMenu()+'<h2>'+page+'</h2><div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
- if(state.test==='welcome'){
- main.innerHTML=menu()+'<div class="book"><div class="label">My English notebook</div><h1>Hello!</h1><p>Let’s find the words you know.</p><p>Listen to the sentence.<br>Type the missing word.<br>It’s OK to say “I don’t know”.</p><button class="primary" onclick="begin(true)">Try '+sample.length+' words →</button><p></p></div>';return}
- if(state.test==='result'){
- const a=state.assessment
- main.innerHTML=menu()+'<div class="book"><div class="label">First word check</div><h2>You spelt '+a.correct+' of '+a.total+' words.</h2><p>'+a.confirmed+' words passed both checks.<br>We’ll practise the rest together.</p><button class="primary" onclick="begin(false)">Start learning →</button></div>';return}
  if(!state.queue.length)start()
  const w=current(),s=state.stage
  if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(unitName()===unit1?'<button class="primary" onclick="choose(unit2)">Start Unit 2 →</button>':'')+'<p></p></article>';return}
  state.records[db[w].id]??={};state.records[db[w].id].seen=true;save()
  const line=sentence(w).replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'______')
- const task=state.test==='spell'?'<blockquote style="margin-top:32px">'+line+'</blockquote>'+credit(w,true)+'<button class="listen" onclick="speak()">'+icon+' Listen again</button>':s===1?'<button class="audio big" onclick="speak()" aria-label="Play word">'+icon+'</button><h2>Spell the last word you hear.</h2>':'<blockquote style="margin-top:38px">'+line+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>'
- main.innerHTML=(state.test?'':menu())+'<div class="row"><h2>'+(state.test?'First word check':unitName().split(' · ')[1])+'</h2><small>Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+(state.test?['Spell','Complete']:['Learn','Spell','Complete']).map((x,j)=>{const i=j+(state.test?1:0);return '<b class="'+(s===i?'on':'')+'"><i>'+(j+1)+'</i>'+x+'</b>'}).join('<em></em>')+'</div><article><div class="label">'+['Word & meaning','Listen and write','Fill in the blank'][s]+'</div>'+(s?task+'<input class="entry answer" aria-label="Your answer" placeholder="Type here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div>':card(w))+'</article><div class="actions"><button class="secondary" onclick="other()">'+(s?"I don’t know":'Skip to spelling' )+'</button><button class="primary" onclick="next()">'+(s?'Check':state.pos===state.queue.length-1?'Start spelling →':'Next word →')+'</button></div>'
+ const task=s===1?'<button class="audio big" onclick="speak()" aria-label="Play word">'+icon+'</button><h2>Spell the last word you hear.</h2>':'<blockquote style="margin-top:38px">'+line+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>'
+ main.innerHTML=menu()+'<div class="row"><h2>'+unitName().split(' · ')[1]+'</h2><small>Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+['Learn','Spell','Complete'].map((x,j)=>{const i=j;return '<b class="'+(s===i?'on':'')+'"><i>'+(j+1)+'</i>'+x+'</b>'}).join('<em></em>')+'</div><article><div class="label">'+['Word & meaning','Listen and write','Fill in the blank'][s]+'</div>'+(s?task+'<input class="entry answer" aria-label="Your answer" placeholder="Type here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div>':card(w))+'</article><div class="actions"><button class="secondary" onclick="other()">'+(s?"I don’t know":'Skip to spelling' )+'</button><button class="primary" onclick="next()">'+(s?'Check':state.pos===state.queue.length-1?'Start spelling →':'Next word →')+'</button></div>'
  if(s&&state.pending!==undefined){
    passed=state.pending;checked=true
    if(passed)$('.answer').value=w
@@ -931,15 +994,13 @@ function render(play=false){
  if(s)$('.answer').focus()
  if(!checked&&(play||s))speak(s===2)
 }
-function go(p){if(p!==page)browseUnit='';page=p;preview='';checked=false;filter='All';render()}
+function go(p){if(p!==page)browseUnit='';page=p;preview='';checked=false;filter='All';render(p==='Level Check')}
 function list(q){
  const a=(unitWords.get(browseUnit||unitName())||words).filter(w=>(page==='Mistakes'?rec(w).miss:filter==='All'||status(w)===filter)&&w.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.localeCompare(b))
  $('.list').innerHTML=a.map(w=>'<button class="item" data-word="'+w+'" onclick="preview=this.dataset.word;render()">'+w+'<small>/'+db[w].ipa+'/</small><small>'+(page==='Mistakes'?rec(w).miss+' missed · ':'')+status(w)+'</small></button>').join('')||'No words here yet.'
 }
 function add(){
  const w=preview
- if(state.test&&!confirm('Leave the first word check and practise this word?'))return
- if(state.test){state.test=null;state.round++;state.queue=[];state.pos=state.stage=0;delete state.pending}
  if(courseOf(w)!==unitName())choose(courseOf(w))
  delete state.pending
  state.records[db[w].id]={...rec(w),done:false,streak:0}
@@ -966,10 +1027,10 @@ function feedback(w){
  $('.primary').textContent='Continue →';$('.secondary').disabled=true
 }
 function next(){
- if(!current()||state.test==="welcome"||state.test==="result")return
+ if(!current())return
  if(state.stage&&!checked)return check(false)
  delete state.pending
- if(state.test)return advanceTest()
+
  const w=current(),r=state.records[db[w].id]
  if(state.stage===2&&passed&&r.spelled===state.round&&r.failed!==state.round){
  r.streak=(r.streak||0)+1;r.done=r.mastery>=.84&&r.spelling>=.8&&r.context>=.8;r.due=state.round+2
@@ -981,7 +1042,8 @@ function next(){
  }
  save();render(true)
 }
-document.addEventListener('keydown',e=>{if(page==='Grammar'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();grammarNext();return}
+document.addEventListener('keydown',e=>{if(page==='Level Check'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();levelAnswer();return}
+ if(page==='Grammar'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();grammarNext();return}
  if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();next()}})
 render()
 </script></html>
