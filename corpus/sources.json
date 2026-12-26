@@ -1,0 +1,86 @@
+{
+  "25610": {
+    "author": "Robert Louis Stevenson",
+    "title": "A Child's Garden of Verses",
+    "url": "https://www.gutenberg.org/ebooks/25610",
+    "sha256": "798feadfeedd8975d8560a2f9ea76015944c97dec064a06c06bbe72e2d2bb64b"
+  },
+  "76703": {
+    "author": "Christina Georgina Rossetti",
+    "title": "Sing-song",
+    "url": "https://www.gutenberg.org/ebooks/76703",
+    "sha256": "878c65ec43a4519f6b6053052ed9016f844ef6fbf8881b52b35b8180f6c73c9e"
+  },
+  "3163": {
+    "author": "John Burroughs",
+    "title": "Birds and Bees, Sharp Eyes, and Other Papers",
+    "url": "https://www.gutenberg.org/ebooks/3163",
+    "sha256": "a22d8179d9e2281236c3c5cab8e5ba68b14ad5a20d7055eb7946d27191b2a3c5"
+  },
+  "205": {
+    "author": "Henry David Thoreau",
+    "title": "Walden, and On The Duty Of Civil Disobedience",
+    "url": "https://www.gutenberg.org/ebooks/205",
+    "sha256": "2d9a76a2e3e8195c69430516ebd33c4d0757a53ad432ff6186b7b794e6fe99f9"
+  },
+  "19994": {
+    "author": "Aesop",
+    "title": "The Aesop for Children",
+    "url": "https://www.gutenberg.org/ebooks/19994",
+    "sha256": "1a98d0ccac59f1017763d25099ea57c330fc96caaa4c039915ae4e74ca3cee05"
+  },
+  "11": {
+    "author": "Lewis Carroll",
+    "title": "Alice's Adventures in Wonderland",
+    "url": "https://www.gutenberg.org/ebooks/11",
+    "sha256": "01b38ea4c710a84bc18d0bd41271a5a1a92b94e97b2812f4dece97d4a694725e"
+  },
+  "12": {
+    "author": "Lewis Carroll",
+    "title": "Through the Looking-Glass",
+    "url": "https://www.gutenberg.org/ebooks/12",
+    "sha256": "e40a38f5da841f9fb6acc557355c447b7c2ccb56a208caf5fcf2b05081f14d42"
+  },
+  "55": {
+    "author": "L. Frank Baum",
+    "title": "The Wonderful Wizard of Oz",
+    "url": "https://www.gutenberg.org/ebooks/55",
+    "sha256": "969bffab7740d4d8a0bac332d78bd0152ad4a40a2efc52f06c74a9bb6120be75"
+  },
+  "289": {
+    "author": "Kenneth Grahame",
+    "title": "The Wind in the Willows",
+    "url": "https://www.gutenberg.org/ebooks/289",
+    "sha256": "98f6b6cda20087857cefe9121b71d6166c1b92423bb7645fdba3c45ff0c141e8"
+  },
+  "113": {
+    "author": "Frances Hodgson Burnett",
+    "title": "The Secret Garden",
+    "url": "https://www.gutenberg.org/ebooks/113",
+    "sha256": "40709a2894f0816a97dd8a67d3082cfc4dac31e45b45ee55a908d62e1dd18c23"
+  },
+  "514": {
+    "author": "Louisa May Alcott",
+    "title": "Little Women",
+    "url": "https://www.gutenberg.org/ebooks/514",
+    "sha256": "36831477b339dbcd7e7206119d77e9e58b9727ef3c299d1a1dc4446e1db97850"
+  },
+  "2591": {
+    "author": "Jacob and Wilhelm Grimm",
+    "title": "Grimms' Fairy Tales",
+    "url": "https://www.gutenberg.org/ebooks/2591",
+    "sha256": "377ebb8ca06cd8bc0b1015ddb54766c44f50dece731c53bb030f1cc00f54092a"
+  },
+  "23661": {
+    "author": "E. Nesbit",
+    "title": "The Book of Dragons",
+    "url": "https://www.gutenberg.org/ebooks/23661",
+    "sha256": "2e226ad5e0bd962cca683cc8b53d39059d4f776ee490803e4abd21719ea53316"
+  },
+  "236": {
+    "author": "Rudyard Kipling",
+    "title": "The Jungle Book",
+    "url": "https://www.gutenberg.org/ebooks/236",
+    "sha256": "571353c4c69d127020fb16cd6a566f1d80101bc0fc3cf2b0c2ea5678bf4c769f"
+  }
+}
