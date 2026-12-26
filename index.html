@@ -57,6 +57,7 @@ main{margin:20px auto;padding:0 15px}.book{margin:25px auto 0;font-size:19px}
 h2{font-size:25px}.primary{padding:12px 15px;font-size:17px}.item{grid-template-columns:1fr .8fr auto;font-size:18px}.meta progress{display:none}.meta{font-size:13px}.filters{gap:9px;font-size:15px}.stats .actions{flex-wrap:wrap}
 }
 .credit{font:italic 15px/1.5 Georgia,serif;color:#59677b;margin:0 0 12px}
+svg.sketch{display:block;width:180px;max-width:90%;height:auto;margin:-17px auto 16px}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -624,9 +625,59 @@ function speak(line=false){
  u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('#notice').textContent='Audio unavailable. Check your English voice settings.'}
  speechSynthesis.speak(u)
 }
+// Each illustration belongs to one approved word sense. No part-of-speech guessing.
+const sketches={
+ laugh:['verb','A child laughing with eyes squeezed shut',`
+ <path d="M69 85Q72 67 95 66T121 85" fill="#7bb7af"/>
+ <circle cx="62" cy="45" r="7" fill="#ffd1a8"/><circle cx="128" cy="45" r="7" fill="#ffd1a8"/>
+ <ellipse cx="95" cy="41" rx="33" ry="32" fill="#ffdbb4"/>
+ <path d="M62 39Q53 14 80 10Q94 0 109 10Q135 11 128 39Q118 28 115 20Q101 32 83 30L90 22Q74 29 62 39Z" fill="#67442e"/>
+ <path d="M74 43Q79 34 85 42M105 42Q111 34 116 43M49 35l-8-4m9 14h-11m101-10 8-4m-8 14h11" fill="none"/>
+ <path d="M83 51Q95 54 107 51Q104 67 95 67T83 51Z" fill="#703d43"/>
+ <path d="M89 62Q95 57 101 62Q95 69 89 62" fill="#ff9388" stroke="none"/>
+ <path d="M72 50h5m36 0h5" stroke="#ec8f78" stroke-width="5"/>`],
+ jump:['verb','A rabbit leaping off the ground',`
+ <ellipse cx="95" cy="82" rx="39" ry="4" fill="#dedaca" stroke="none"/>
+ <path d="M37 67l10-5m-4 14 10-7M124 73l6 5" fill="none" stroke="#b78a41"/>
+ <g transform="rotate(-16 92 44)">
+ <circle cx="54" cy="45" r="9" fill="white"/>
+ <path d="M67 55Q40 60 49 68Q54 72 78 64Q98 67 115 53Q142 64 141 53Q140 49 123 43Q139 25 115 22Q96 -6 90 4Q87 10 104 25Q75 7 73 17Q71 22 98 33Q65 23 60 44Q57 51 67 55Z" fill="#fff1d3"/>
+ <path d="M68 48Q87 35 86 55Q86 60 78 64" fill="none"/>
+ <circle cx="117" cy="32" r="2" fill="#3c3741"/><path d="M128 36l-3 1" stroke="#d57766" stroke-width="4"/></g>`],
+ sing:['verb','A bird singing a tune',`
+ <path d="M38 78Q99 68 145 77M80 58l-3 15m14-14 2 14" fill="none" stroke="#855634" stroke-width="4"/>
+ <path d="M60 47L34 44L53 60Q101 89 109 36C116 11 80 8 75 35Z" fill="#8dbcca"/>
+ <path d="M89 42Q76 37 56 56Q84 65 89 42Z" fill="#45849c"/>
+ <circle cx="99" cy="28" r="2"/><path d="M109 27l13-4-12 10 12 3-13 3Z" fill="#f4bd4e"/>
+ <path d="M136 20v-13l16-3v12M128 48V36l7 4" fill="none"/>
+ <g fill="#39536c"><ellipse cx="132" cy="21" rx="4" ry="3"/><ellipse cx="148" cy="17" rx="4" ry="3"/><ellipse cx="124" cy="49" rx="4" ry="3"/></g>`],
+ nest:['noun','Three blue eggs in a nest of twigs',`
+ <path d="M24 76Q105 78 164 52M141 60l15-23" fill="none" stroke="#875937" stroke-width="6"/>
+ <path d="M151 43Q146 20 163 16Q169 33 151 43M150 48Q171 32 179 41Q170 55 150 48" fill="#91b86e"/>
+ <ellipse cx="92" cy="43" rx="52" ry="17" fill="#8d5d39"/>
+ <g fill="#bbe1de"><ellipse cx="68" cy="35" rx="13" ry="18" transform="rotate(-18 68 35)"/><ellipse cx="93" cy="29" rx="13" ry="19"/><ellipse cx="116" cy="35" rx="13" ry="18" transform="rotate(18 116 35)"/></g>
+ <path d="M38 39Q91 59 145 39Q131 77 93 74Q53 74 38 39" fill="#daaa61"/>
+ <path d="M38 49Q86 66 142 46M56 63Q116 63 149 41M40 38Q76 67 122 68M50 47Q89 69 130 57" fill="none" stroke="#8b5034"/>`],
+ boat:['noun','A small sailing boat on the water',`
+ <path d="M95 7v55" stroke-width="3"/><path d="M93 10L54 54H93Z" fill="#f4bf58"/><path d="M102 17L137 54H102Z" fill="#fff3d3"/>
+ <path d="M43 60H148L129 77H62Z" fill="#d9775c"/>
+ <path d="M25 77q10 7 20 0t20 0t20 0t20 0t20 0t20 0t20 0" stroke="#508ba5" stroke-width="4" fill="none"/>`],
+ bell:['noun','A brass bell with a clapper',`
+ <circle cx="95" cy="15" r="8" fill="none" stroke-width="4"/>
+ <circle cx="95" cy="72" r="10" fill="#c0763c"/>
+ <path d="M56 71Q70 59 70 39C70 7 120 7 120 39Q120 59 134 71Z" fill="#f5c65f"/>
+ <path d="M65 61H125M59 27Q46 36 48 50M131 27Q144 36 142 50" fill="none"/>
+ <path d="M80 43Q80 30 88 28" fill="none" stroke="#fff4bb" stroke-width="5"/>`]
+}
+function picture(w){
+ const entry=sketches[db[w].id]
+ if(!entry||!['noun','verb'].includes(entry[0]))return ''
+ const [pos,alt,paths]=entry
+ return '<svg class="sketch" role="img" aria-label="'+alt+'" data-pos="'+pos+'" viewBox="0 0 190 90" stroke="#423e39" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">'+paths+'</svg>'
+}
 function card(w){
  const {ipa,meaning,line}=db[w]
- return '<h1>'+w+'</h1><div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p><div class="example"><blockquote>'+line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>')+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button></div>'
+ return '<h1>'+w+'</h1><div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example"><blockquote>'+line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>')+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button></div>'
 }
 const grammarItems=[[0, "like", "likes", "He likes you.", 113, 250040], [0, "play", "play", "They play all day.", 236, 48415], [0, "go", "goes", "There he goes!", 12, 137241], [0, "have", "has", "She has twelve.", 113, 167371], [0, "have", "have", "I have none.", 514, 273174], [0, "do", "does", "What does the bee do?", 76703, 27999], [0, "do", "do", "Yes, I do.", 113, 125099], [0, "sleep", "sleeps", "He sleeps under the root of this tree.", 23661, 186884], [0, "sing", "sing", "Birds sing in tune", 76703, 14463], [0, "fall", "falls", "It falls on field and tree,", 25610, 9643], [0, "want", "wants", "He wants me to come.", 113, 228602], [0, "make", "makes", "She makes me better.", 113, 213154], [0, "grow", "grows", "The dragon grows small at night!", 23661, 186851], [0, "live", "lives", "He lives in there.", 113, 67435], [0, "come", "comes", "And how fast it comes!", 12, 68508], [0, "be", "is", "This is my garden.", 113, 321168], [0, "be", "am", "And now, who am I?", 12, 49948], [0, "be", "are", "You are the one for that.", 514, 496588], [1, "go", "went", "So they went.", 23661, 44133], [1, "see", "saw", "I saw you.", 514, 256394], [1, "eat", "ate", "He ate and he drank.", 236, 124524], [1, "drink", "drank", "He ate and he drank.", 236, 124524], [1, "do", "did", "I did it!", 113, 349592], [1, "say", "said", "And he said so.", 23661, 88673], [1, "run", "ran", "The dragon ran after her.", 23661, 2424], [1, "fly", "flew", "Just then a Crow flew by.", 19994, 11736], [1, "find", "found", "I found it.", 113, 270245], [1, "come", "came", "I am glad you came.", 113, 193579], [1, "take", "took", "George took no notice.", 23661, 73100], [1, "give", "gave", "Aunt gave me the ring today.", 514, 406724], [1, "shake", "shook", "Alice shook her head.", 12, 121806], [1, "begin", "began", "Colin began to laugh.", 113, 265936], [1, "be", "were", "These were his words.", 205, 267094], [1, "be", "was", "He was a very proud boy.", 113, 333401], [2, "sing", "is singing", "A lark is singing,", 76703, 22910], [2, "sing", "are singing", "And all the birds are singing.", 76703, 26980], [2, "go", "am going", "I am going.", 113, 331119], [2, "go", "are going", "You are going to your uncle.", 113, 14746], [2, "go", "is going", "And now at last the sun is going down behind the wood,", 25610, 18053], [2, "play", "are playing", "When children are playing alone on the green,", 25610, 33438], [2, "sleep", "are sleeping", "Flowers are closed and lambs are sleeping;", 76703, 32255], [2, "get", "are getting", "My stockings are getting tighter.", 113, 131792], [2, "make", "is making", "Magic is making me well!", 113, 341833], [2, "grow", "is growing", "Martha says my hair is growing thicker.", 113, 237855], [2, "do", "is doing", "I wonder what the world is doing now.", 205, 392006], [2, "cry", "are crying", "Whenever the trees are crying aloud,", 25610, 11509]]
 const topics=['Simple present','Simple past','Present continuous']

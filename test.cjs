@@ -122,3 +122,13 @@ const encountered=new Set()
 for(let i=0;i<75;i++){encountered.add(learner.current());learner.answer()}
 assert(['why','which','what','that','laugh'].every(w=>encountered.has(w)))
 console.log('PASS: personalised entry, balanced rolling review')
+const illustrated=app.words.filter(w=>app.card(w).includes('class="sketch"'))
+assert.deepEqual(illustrated.sort(),['bell','boat','jump','laugh','nest','sing'])
+for(const w of illustrated)assert.match(app.card(w),/data-pos="(noun|verb)"/)
+const quiz=open({})
+quiz.begin(true)
+for(let n=0;n<40;n++){
+ assert(!quiz.main.innerHTML.includes('class="sketch"'))
+ quiz.answer()
+}
+console.log('PASS: selected nouns and verbs only, no picture cues in assessment')
