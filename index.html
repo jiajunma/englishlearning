@@ -58,6 +58,12 @@ h2{font-size:25px}.primary{padding:12px 15px;font-size:17px}.item{grid-template-
 }
 .credit{font:italic 15px/1.5 Georgia,serif;color:#59677b;margin:0 0 12px}
 svg.sketch{display:block;width:180px;max-width:90%;height:auto;margin:-17px auto 16px}
+.units,.unitRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.units{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px;font-size:16px}
+.units select{font:inherit;color:var(--green);background:#fffefa;border:1px solid var(--line);border-radius:5px;padding:10px;min-width:0}
+.unitRow{width:100%;grid-template-columns:1.6fr 1fr 75px;text-align:left;border-bottom:1px solid var(--line);font-size:16px;padding:10px 0}
+.unitRow progress{width:100%}.unitRow span:last-child{text-align:right;font-weight:400}.report{margin:30px 0}
+@media(max-width:550px){.units{grid-template-columns:auto minmax(0,1fr);gap:8px;font-size:14px}.units progress{grid-column:1/-1;width:100%}.unitRow{font-size:14px;gap:8px}}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -468,6 +474,14 @@ function decode(raw){
    if(!a||![a.total,a.correct,a.confirmed].every(valid)||a.correct>a.total||a.confirmed>a.correct||
      (data.test==='spell'&&data.stage!==1)||(data.test==='fill'&&data.stage!==2))throw Error('Invalid assessment')
  }
+ if(data.sessions!==undefined){
+   if(!data.sessions||typeof data.sessions!=='object'||Array.isArray(data.sessions))throw Error('Invalid sessions')
+   for(const slot of Object.values(data.sessions)){
+     if(!slot||![slot.ids,slot.spelled,slot.failed].every(a=>Array.isArray(a)&&a.every(id=>typeof id==='string'))||
+       !valid(slot.pos)||slot.pos>=slot.ids.length||![0,1,2].includes(slot.stage)||
+       (slot.pending!==undefined&&typeof slot.pending!=='boolean'))throw Error('Invalid unit position')
+   }
+ }
  if(data.grammar!==undefined){
    const g=data.grammar
    if(!g||![0,1,2].includes(g.topic)||!valid(g.turn)||!g.scores||typeof g.scores!=='object'||Array.isArray(g.scores)||
@@ -572,9 +586,82 @@ const families={
 }
 const family=new Map()
 for(const [name,list] of Object.entries(families))for(const w of list.split(' '))family.set(w,name)
+const groups={
+ ...families,
+ 'Articles and amounts':'a an the any much another most only very almost more such',
+ 'Pronouns':'I me we you he she it they him them us myself something',
+ 'Short replies':'yes no not please thank too also just well',
+ 'More verbs':'find like let open put call use wish work carry cut fall grow hurt keep pick change need turn means',
+ 'Verb forms':"going goes done don't it's left",
+ 'Animals':'bird dog duck fish horse pig rabbit robin sheep squirrel',
+ 'Food':'apple bread cake egg milk food',
+ 'At home':'bed box chair door floor home house table fire',
+ 'Things we use':'ball bell boat car coat money ring shoe toy watch thing',
+ 'Body parts':'eye feet hand head leg',
+ 'Places':'farm city place world mountains way mile side top ground',
+ 'More descriptions':'best better round clean full light important real right still warm',
+ 'Time and events':'birthday Christmas game song second years',
+ 'Little words':'for of off upon about',
+ 'People':families.People+' farmer life',
+ 'Moving around':'walk run jump ride fly go come get take bring carry turn move fall pull',
+ 'Reading and writing':families['Reading and writing']+' picture',
+
+}
+const unitFor=new Map()
+for(const [name,list] of Object.entries(groups))for(const w of list.split(' '))unitFor.set(w,name)
+const unitWords=new Map([['All words',words]])
+for(const group of [...Object.keys(groups),'More words']){
+ const members=words.filter(w=>(unitFor.get(w)||'More words')===group)
+ if(members.length)unitWords.set(group,members)
+}
+const unitName=()=>unitWords.has(state.unit)?state.unit:'All words'
+function totals(name){
+ const members=unitWords.get(name)
+ return [members.filter(w=>rec(w).done).length,members.length]
+}
+function menu(){
+ const active=unitName(),[n,total]=totals(active)
+ return '<div class="units"><label for="unit">'+(state.test?'After the check':'Unit')+'</label><select id="unit" onchange="choose(this.value)">'+[...unitWords.keys()].map(name=>'<option '+(name===active?'selected ':'')+'value="'+name+'">'+name+' · '+totals(name).join('/')+'</option>').join('')+'</select><progress aria-label="Unit progress" value="'+n+'" max="'+total+'"></progress></div>'
+}
+function unitReport(){
+ return '<section class="report"><h2>Unit progress</h2><small>Words mastered</small>'+[...unitWords.keys()].map(name=>{
+  const [n,total]=totals(name)
+  return '<button class="unitRow" value="'+name+'" onclick="choose(this.value)"><span>'+name+'</span><progress max="'+total+'" value="'+n+'"></progress><span>'+n+' / '+total+'</span></button>'
+ }).join('')+'</section>'
+}
+function choose(name){
+ if(!unitWords.has(name))return
+ const old=unitName()
+ if(state.test||old===name){state.unit=name;save();go('Practice');return}
+ const slots=state.sessions??={}
+ if(state.queue.length){
+   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,
+     spelled:state.queue.filter(w=>rec(w).spelled===state.round).map(w=>db[w].id),
+     failed:state.queue.filter(w=>rec(w).failed===state.round).map(w=>db[w].id)}
+ }
+ const last=slots[name]
+ delete slots[name];delete state.pending
+ state.unit=name;state.queue=[];state.pos=state.stage=0;state.round++
+ if(last){
+   const valid=id=>unitWords.get(name).includes(byId.get(id))&&!rec(byId.get(id)).done
+   const ids=last.ids.filter(valid)
+   const pos=last.ids.slice(0,last.pos).filter(valid).length
+   if(pos<ids.length){
+     state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
+     if(ids[pos]===last.ids[last.pos])state.pending=last.pending
+     for(const id of ids){
+       const r=state.records[id]??={}
+       if(last.spelled.includes(id))r.spelled=state.round
+       if(last.failed.includes(id))r.failed=state.round
+     }
+   }
+ }
+ save();go('Practice')
+}
 const spellingParts={why:'wh · y',what:'wh · at',which:'wh · i · ch',where:'wh · ere',when:'wh · en',who:'wh · o',that:'th · at',this:'th · is',laugh:'l · au · gh',know:'kn · ow',write:'wr · ite',because:'be · cause',little:'lit · tle',again:'a · gain',think:'th · ink',their:'th · eir',night:'n · igh · t',right:'r · igh · t',light:'l · igh · t',said:'s · ai · d',would:'w · ould',could:'c · ould',should:'sh · ould'}
 function start(){
- const remaining=order.filter(w=>!rec(w).done)
+ const allowed=new Set(unitWords.get(unitName()))
+ const remaining=order.filter(w=>allowed.has(w)&&!rec(w).done)
  const due=remaining.filter(w=>rec(w).miss&&rec(w).due<=state.round)
  const fresh=remaining.filter(w=>!rec(w).miss)
  const need=new Map()
@@ -737,24 +824,24 @@ function render(play=false){
  const n=words.filter(w=>rec(w).done).length
  $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
- if(preview){main.innerHTML='<article><div class="label">'+(family.get(preview)||'Word')+' · '+status(preview)+' · '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
+ if(preview){main.innerHTML='<article><div class="label">'+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
  if(page==='Grammar')return grammar()
  if(page==='Progress'){
- main.innerHTML='<h2>Progress</h2><article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Mastery · 70% spelling, 30% sentence completion</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>';return}
+ main.innerHTML='<h2>Progress</h2><article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Mastery · 70% spelling, 30% sentence completion</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();return}
  if(page!=='Practice'){
  main.innerHTML='<h2>'+page+'</h2><div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
  if(state.test==='welcome'){
- main.innerHTML='<div class="book"><div class="label">My English notebook</div><h1>Hello!</h1><p>Let’s find the words you know.</p><p>Listen to the sentence.<br>Type the missing word.<br>It’s OK to say “I don’t know”.</p><button class="primary" onclick="begin(true)">Try '+sample.length+' words →</button><p></p></div>';return}
+ main.innerHTML=menu()+'<div class="book"><div class="label">My English notebook</div><h1>Hello!</h1><p>Let’s find the words you know.</p><p>Listen to the sentence.<br>Type the missing word.<br>It’s OK to say “I don’t know”.</p><button class="primary" onclick="begin(true)">Try '+sample.length+' words →</button><p></p></div>';return}
  if(state.test==='result'){
  const a=state.assessment
- main.innerHTML='<div class="book"><div class="label">First word check</div><h2>You spelt '+a.correct+' of '+a.total+' words.</h2><p>'+a.confirmed+' words passed both checks.<br>We’ll practise the rest together.</p><button class="primary" onclick="begin(false)">Start learning →</button></div>';return}
+ main.innerHTML=menu()+'<div class="book"><div class="label">First word check</div><h2>You spelt '+a.correct+' of '+a.total+' words.</h2><p>'+a.confirmed+' words passed both checks.<br>We’ll practise the rest together.</p><button class="primary" onclick="begin(false)">Start learning →</button></div>';return}
  if(!state.queue.length)start()
  const w=current(),s=state.stage
- if(!w){main.innerHTML='<article class="stats"><h2>All '+words.length+' words mastered.</h2><p>Choose a word in Words to practise it again.</p></article>';return}
+ if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p></article>';return}
  state.records[db[w].id]??={};state.records[db[w].id].seen=true;save()
  const line=sentence(w).replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'______')
  const task=state.test==='spell'?'<blockquote style="margin-top:32px">'+line+'</blockquote>'+credit(w,true)+'<button class="listen" onclick="speak()">'+icon+' Listen again</button>':s===1?'<button class="audio big" onclick="speak()" aria-label="Play word">'+icon+'</button><h2>Spell the last word you hear.</h2>':'<blockquote style="margin-top:38px">'+line+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>'
- main.innerHTML='<div class="row"><h2>'+(state.test?'First word check':'Sight words')+'</h2><small>Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+(state.test?['Spell','Complete']:['Learn','Spell','Complete']).map((x,j)=>{const i=j+(state.test?1:0);return '<b class="'+(s===i?'on':'')+'"><i>'+(j+1)+'</i>'+x+'</b>'}).join('<em></em>')+'</div><article><div class="label">'+['Word & meaning','Listen and write','Fill in the blank'][s]+'</div>'+(s?task+'<input class="entry answer" aria-label="Your answer" placeholder="Type here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div>':card(w))+'</article><div class="actions"><button class="secondary" onclick="other()">'+(s?"I don’t know":'Skip to spelling' )+'</button><button class="primary" onclick="next()">'+(s?'Check':state.pos===state.queue.length-1?'Start spelling →':'Next word →')+'</button></div>'
+ main.innerHTML=(state.test?'':menu())+'<div class="row"><h2>'+(state.test?'First word check':'Sight words')+'</h2><small>Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+(state.test?['Spell','Complete']:['Learn','Spell','Complete']).map((x,j)=>{const i=j+(state.test?1:0);return '<b class="'+(s===i?'on':'')+'"><i>'+(j+1)+'</i>'+x+'</b>'}).join('<em></em>')+'</div><article><div class="label">'+['Word & meaning','Listen and write','Fill in the blank'][s]+'</div>'+(s?task+'<input class="entry answer" aria-label="Your answer" placeholder="Type here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div>':card(w))+'</article><div class="actions"><button class="secondary" onclick="other()">'+(s?"I don’t know":'Skip to spelling' )+'</button><button class="primary" onclick="next()">'+(s?'Check':state.pos===state.queue.length-1?'Start spelling →':'Next word →')+'</button></div>'
  if(s&&state.pending!==undefined){
    passed=state.pending;checked=true
    if(passed)$('.answer').value=w
@@ -771,7 +858,8 @@ function list(q){
 function add(){
  const w=preview
  if(state.test&&!confirm('Leave the first word check and practise this word?'))return
- if(state.test){state.test=null;state.round++;state.queue=[]}
+ if(state.test){state.test=null;state.round++;state.queue=[];state.pos=state.stage=0}
+ if(!unitWords.get(unitName()).includes(w))choose('All words')
  delete state.pending
  state.records[db[w].id]={...rec(w),done:false,streak:0}
  state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
@@ -813,6 +901,6 @@ function next(){
  save();render(true)
 }
 document.addEventListener('keydown',e=>{if(page==='Grammar'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();grammarNext();return}
- if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&e.target.tagName!=='BUTTON'){e.preventDefault();next()}})
+ if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();next()}})
 render()
 </script></html>

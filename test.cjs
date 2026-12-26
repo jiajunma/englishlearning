@@ -10,7 +10,7 @@ function open(store,src=html){
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,begin,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,begin,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){if(state.stage){$('.answer').value=ok?current():'???';next()}next()}}`)(document,{speechSynthesis:speech},localStorage,speech,Utterance)
 }
 const store={}
@@ -132,3 +132,42 @@ for(let n=0;n<40;n++){
  quiz.answer()
 }
 console.log('PASS: selected nouns and verbs only, no picture cues in assessment')
+const unitStore={}
+let u=open(unitStore)
+const members=[...u.unitWords.values()].slice(1).flat()
+assert.deepEqual(members.sort(),[...u.words].sort())
+u.choose('Question words')
+assert.equal(u.state.test,'welcome')
+u.begin(true)
+for(let i=0;i<20;i++)u.answer(false)
+u.begin(false)
+assert(u.state.queue.every(w=>u.unitWords.get('Question words').includes(w)))
+u.answer()
+const at=u.current()
+u.choose('Animals')
+assert(u.state.queue.every(w=>u.unitWords.get('Animals').includes(w)))
+for(let i=0;i<5;i++)u.answer()
+u.answer()
+const animal=u.current()
+u.choose('Food')
+u=open(unitStore)
+assert.equal(u.unitName(),'Food')
+u.choose('Question words')
+assert.equal(u.current(),at)
+u.choose('Animals')
+assert.equal(u.state.stage,1)
+assert.equal(u.current(),animal)
+for(let i=0;i<9;i++)u.answer()
+assert.deepEqual(u.totals('Animals'),[5,10])
+assert.deepEqual(u.totals('All words'),[8,362])
+u.go('Progress')
+assert(u.main.innerHTML.includes('Unit progress'))
+u.choose('All words')
+assert(u.state.queue.every(w=>!u.rec(w).done))
+const done=open({})
+done.begin(false)
+done.choose('Food')
+while(done.current())done.answer()
+assert.deepEqual(done.totals('Food'),[6,6])
+assert(done.main.innerHTML.includes('All 6 words mastered'))
+console.log('PASS:',u.unitWords.size-1,'units, full coverage, switching and shared mastery')
