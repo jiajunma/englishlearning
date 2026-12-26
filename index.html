@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wordwell · Sight words</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fbf8ed;color:#263b59;font:18px/1.5 "Avenir Next","Trebuchet MS",sans-serif;--green:#265698;--muted:#59677b;--line:#c4d6e1}
+header,nav,.row,.sound,.steps,.actions,.meta{display:flex;align-items:center}
+header,.row,.actions{justify-content:space-between}
+header{max-width:1100px;margin:auto;padding:20px 4%;border-bottom:2px solid var(--line)}
+strong,h1,h2,blockquote{font-family:"Chalkboard SE","Comic Sans MS","Trebuchet MS",sans-serif;margin:0;font-weight:500}
+strong{font-size:32px;font-weight:bold;letter-spacing:-1px}strong span,.label{color:#a84230}
+button,input{font:inherit;color:inherit;border:none;background:none;padding:0}
+button{cursor:pointer;font-weight:600;min-height:44px}
+button:hover{color:var(--green);text-decoration:underline}
+:focus-visible{outline:3px solid #cb8247;outline-offset:3px}
+nav{gap:26px}nav button{color:var(--muted);font-size:16px}
+nav .active{color:var(--green);text-decoration:underline 3px #dcac44;text-underline-offset:7px}
+main{max-width:780px;margin:38px auto;padding:0 24px 32px}
+.meta,small,.sub{color:var(--muted);font-size:15px}.meta{gap:10px}
+progress{width:72px;height:7px;accent-color:#265698}
+h2{font-size:32px;line-height:1.35}
+.steps{gap:15px;margin:18px 0 24px;color:var(--muted);font-size:16px}
+.steps b{font-weight:500;display:flex;align-items:center;gap:7px}
+.steps i{font:italic 18px Georgia}.steps i:after{content:"."}
+.steps em{height:1px;flex:1;background:var(--line)}
+.steps .on{color:var(--green);font-weight:bold}
+article,.book{background:linear-gradient(to right,transparent 6%,#f2c5bc 6%,#f2c5bc calc(6% + 1px),transparent calc(6% + 1px)),#fffefa;border:1px solid #ded9ca;box-shadow:2px 4px 0 #f1ede0,3px 5px 0 #dbd7cc;padding:28px 8%;text-align:center}
+.book{margin:7vh auto 0;padding:48px 8% 25px;font-size:22px}
+.book p{margin:20px auto 30px}
+.label{font-size:16px;font-weight:600;letter-spacing:.04em}
+h1{font-size:clamp(49px,10vw,92px);line-height:1.28;color:var(--green);margin:18px auto 10px}
+.book h1{background:linear-gradient(transparent 82%,#f9dda0 82%,#f9dda0 92%,transparent 92%);width:fit-content}
+.sound{justify-content:center;gap:14px;color:var(--muted);font:24px Georgia,serif}
+.audio{display:inline-grid;place-items:center;min-width:46px;color:var(--green);vertical-align:middle}
+svg{width:25px}.meaning{margin:10px 0 28px;font-size:21px}
+.example{padding:18px 0 0;border-top:1px solid var(--line)}
+blockquote{font-size:clamp(22px,4vw,31px);line-height:1.6;margin:0 0 14px}
+mark{background:linear-gradient(transparent 74%,#ffe2a0 74%);color:var(--green);font-weight:bold}
+.listen{display:inline-flex;align-items:center;gap:10px;color:var(--green);font-size:17px}
+.actions{padding:24px 0;gap:12px}
+.primary{padding:13px 27px;background:#285491;border-radius:7px;color:#fff;font-size:20px}
+.primary:hover{background:#1d4077;color:white;text-decoration:none}
+.secondary{color:var(--muted);font-size:17px}
+.entry{width:100%;border-bottom:2px solid #7fa4ca;padding:12px;background:#fffefa}
+.answer{font:32px "Chalkboard SE","Trebuchet MS",sans-serif;text-align:center;max-width:390px;margin:30px auto 8px;display:block;background:repeating-linear-gradient(transparent 0 30px,#d2e3ed 30px 31px);border-top:1px solid #d2e3ed}
+.answer::placeholder{font-size:20px;color:#667891}
+.feedback{min-height:74px;color:#98402d;padding:8px 0}
+.big{margin:24px auto 16px;background:#fce4a3;border-radius:50%;width:76px;height:76px}.big svg{width:38px}
+.list{margin-top:20px}.item{display:grid;grid-template-columns:1fr 1fr auto;width:100%;text-align:left;padding:14px 6px;border-bottom:1px solid var(--line);font-size:22px;font-weight:500}
+.filters{display:flex;gap:14px;flex-wrap:wrap;margin:15px 0}.filters .active{color:var(--green);text-decoration:underline}
+.stats{margin-top:20px}.stats .row{padding:16px;border-bottom:1px solid var(--line)}
+#notice,#storage{text-align:center;color:#974229}
+@media(max-width:700px){
+header{flex-wrap:wrap;padding:10px 5%}header .meta{order:1}nav{order:2;width:100%;justify-content:space-between;margin-top:6px;gap:5px}nav button{font-size:15px}
+main{margin:20px auto;padding:0 15px}.book{margin:25px auto 0;font-size:19px}
+.steps{gap:6px;font-size:14px}.steps b{gap:4px}
+h2{font-size:25px}.primary{padding:12px 15px;font-size:17px}.item{grid-template-columns:1fr .8fr auto;font-size:18px}.meta progress{display:none}.meta{font-size:13px}.filters{gap:9px;font-size:15px}.stats .actions{flex-wrap:wrap}
+}
+</style>
+
+<header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
+<div id="storage" role="alert"></div><main></main><div id="notice" role="status"></div>
+<script id="words" type="text/plain">
+a|eɪ|one|I saw a star.
+and|ænd|joins two things|The moon and stars are out.
+away|əˈweɪ|to another place|The bird flew away.
+big|bɪɡ|large|A big moon rose.
+blue|bluː|the colour of a clear sky|The sea is blue.
+can|kæn|be able to|I can swim.
+come|kʌm|move nearer|Come here, little bird.
+down|daʊn|towards the ground|The rain falls down.
+find|faɪnd|see after looking|Can you find my hat?
+for|fɔː|meant to go to|This rose is for you.
+funny|ˈfʌni|making you laugh|The duck has a funny walk.
+go|ɡəʊ|move to a place|We go to school.
+help|help|make a job easier|Will you help me?
+here|hɪə|in this place|Sit here with me.
+I|aɪ|the person speaking|I see a bird.
+in|ɪn|inside|A fish swims in the pond.
+is|ɪz|a form of be for one|The sky is pink.
+it|ɪt|a thing we know about|I lost my hat. Is it here?
+jump|dʒʌmp|push off the ground|Frogs jump into the pond.
+little|ˈlɪtəl|small in size|A little bird sings in the tree.
+look|lʊk|turn your eyes towards something|Look at the moon.
+make|meɪk|create|We make boats from paper.
+me|miː|the speaker, as an object|Come with me.
+my|maɪ|belonging to me|This is my kite.
+not|nɒt|makes a sentence negative|I am not cold.
+one|wʌn|a single thing|One star is out.
+play|pleɪ|do something for fun|We play by the sea.
+red|red|the colour of a ripe cherry|The sun turns red.
+run|rʌn|move fast on foot|We run up the hill.
+said|sed|spoke|“Good night,” said Mum.
+see|siː|notice with your eyes|I see a little boat.
+the|ðə|points to a particular thing|Look at the sky.
+three|θriː|one more than two|I see three ducks.
+to|tuː|towards|We walk to the sea.
+two|tuː|one more than one|Two birds sing.
+up|ʌp|towards the sky|My kite goes up.
+we|wiː|you and I, or others and I|We sit under a tree.
+where|weə|in what place|Where is my boat?
+yellow|ˈjeləʊ|the colour of a lemon|A yellow leaf falls.
+you|juː|the person I am talking to|Can you see me?
+all|ɔːl|every one|All the birds fly home.
+am|æm|a form of be used with I|I am here.
+are|ɑː|a form of be used with we|We are friends.
+at|æt|by a place|Wait at the gate.
+ate|eɪt|past of eat|We ate the cake.
+be|biː|to have a certain quality|Be kind to the cat.
+black|blæk|the colour of coal|A black cat sleeps.
+brown|braʊn|the colour of chocolate|The leaves turn brown.
+but|bʌt|joins different ideas|I am small but strong.
+came|keɪm|past of come|The tide came in.
+did|dɪd|past of do|I did my work.
+do|duː|carry out a task|I do my best.
+eat|iːt|take in food|Rabbits eat grass.
+four|fɔː|one more than three|A cat has four legs.
+get|ɡet|go and bring|Please get my coat.
+good|ɡʊd|nice or pleasant|It was a good day.
+have|hæv|own|I have a red ball.
+he|hiː|a boy or man|Dad is home. He is tired.
+into|ˈɪntuː|from outside to inside|A bee flew into my room.
+like|laɪk|enjoy|I like the rain.
+must|mʌst|have to|We must go home.
+new|njuː|just made or bought|I have new shoes.
+no|nəʊ|a way to say you do not agree|No, I want to stay.
+now|naʊ|at this time|The sun is out now.
+on|ɒn|touching the top of|A bee sits on a leaf.
+our|aʊə|belonging to us|This is our home.
+out|aʊt|from inside to outside|The mouse ran out.
+please|pliːz|a polite way to ask|Please sit down.
+pretty|ˈprɪti|nice to look at|What a pretty shell!
+ran|ræn|past of run|We ran to the gate.
+ride|raɪd|travel on something|I ride my bike.
+saw|sɔː|past of see|We saw a rainbow.
+say|seɪ|speak words|I say hello.
+she|ʃiː|a girl or woman|Mum smiles as she sings.
+so|səʊ|for that reason|I was cold, so I ran.
+soon|suːn|in a short time|Spring will come soon.
+that|ðæt|points to something farther away|Look at that star.
+there|ðeə|in that place|My bag is over there.
+they|ðeɪ|the people or things we mean|Birds sing as they fly.
+this|ðɪs|points to something near|This is my hand.
+too|tuː|also|Can I come too?
+under|ˈʌndə|below|The cat sleeps under my bed.
+want|wɒnt|would like|I want a little boat.
+was|wɒz|past of am or is|The night was quiet.
+well|wel|in a good way|You sing well.
+went|went|past of go|We went home.
+what|wɒt|asks for information|What is your name?
+white|waɪt|the colour of snow|A white cloud sails by.
+who|huː|which person|Who is at the door?
+will|wɪl|shows a future action|I will come back.
+with|wɪð|alongside|Walk with me.
+yes|jes|a word of agreement|Yes, I can swim.
+after|ˈɑːftə|later than|We play after school.
+again|əˈɡen|one more time|Sing it again.
+an|æn|one, before a vowel sound|I see an owl.
+any|ˈeni|even one|Are there any stars?
+as|æz|while|Snow fell as we slept.
+ask|ɑːsk|say a question|May I ask you something?
+by|baɪ|next to|We sat by the fire.
+could|kʊd|was able to|I could hear the sea.
+every|ˈevri|each one|I read every night.
+fly|flaɪ|move through the air|Birds fly home.
+from|frɒm|starting at|We walked from school.
+give|ɡɪv|let someone have|Give me your hand.
+going|ˈɡəʊɪŋ|moving towards a place|We are going home.
+had|hæd|past of have|I had a dream.
+has|hæz|a form of have|She has a kite.
+her|hɜː|belonging to a girl or woman|Mum took her hat.
+him|hɪm|a boy or man, as an object|I ran to him.
+his|hɪz|belonging to a boy or man|Dad put on his coat.
+how|haʊ|in what way|How do birds fly?
+just|dʒʌst|a moment ago|The rain just stopped.
+know|nəʊ|have the answer|I know your name.
+let|let|allow|Let me try.
+live|lɪv|have a home|We live by the sea.
+may|meɪ|be allowed to|May I sit here?
+of|ɒv|shows a connection|I hear the sound of rain.
+old|əʊld|having lived a long time|An old tree stands here.
+once|wʌns|one time|The bell rang once.
+open|ˈəʊpən|let something in or out|Open the door.
+over|ˈəʊvə|above and across|A bird flies over the hill.
+put|pʊt|place something|Put your hat on.
+round|raʊnd|shaped like a circle|The moon is round.
+some|sʌm|a little or a few|I have some bread.
+stop|stɒp|come to an end|Will the rain stop?
+take|teɪk|carry with you|Take your coat.
+thank|θæŋk|show that you are grateful|Thank you for the song.
+them|ðem|those people or things|I waved to them.
+then|ðen|next|We ate and then we slept.
+think|θɪŋk|use your mind|I think of home.
+walk|wɔːk|move on foot|We walk in the rain.
+were|wɜː|past of are|The stars were bright.
+when|wen|at what time|When will you come home?
+always|ˈɔːlweɪz|every time|We always walk home.
+around|əˈraʊnd|on all sides of|Trees grow around the pond.
+because|bɪˈkɒz|gives a reason|I ran because I was late.
+been|biːn|a form of be after have|I have been here before.
+before|bɪˈfɔː|earlier than|We read before bed.
+best|best|better than all the others|You are my best friend.
+both|bəʊθ|the two together|Both birds flew away.
+buy|baɪ|get by paying money|We buy fresh bread.
+call|kɔːl|say a name aloud|I call my dog.
+cold|kəʊld|low in temperature|My hands are cold.
+does|dʌz|a form of do|She does her work.
+don't|dəʊnt|do not|I don't like loud sounds.
+fast|fɑːst|quickly|The river runs fast.
+first|fɜːst|before all others|I saw the first star.
+five|faɪv|one more than four|I have five little shells.
+found|faʊnd|past of find|I found a nest.
+gave|ɡeɪv|past of give|She gave me a rose.
+goes|ɡəʊz|a form of go|The sun goes down.
+green|ɡriːn|the colour of grass|New leaves are green.
+its|ɪts|belonging to it|The bird opens its wings.
+made|meɪd|past of make|We made a boat.
+many|ˈmeni|a large number|Many stars shine tonight.
+off|ɒf|away from a surface|A leaf fell off the tree.
+or|ɔː|shows a choice|Milk or water?
+pull|pʊl|bring closer by force|Pull the rope.
+read|riːd|look at words and understand them|I can read a book.
+right|raɪt|correct|You are right.
+sing|sɪŋ|make music with your voice|Birds sing at dawn.
+sit|sɪt|rest on a seat|Sit by the window.
+sleep|sliːp|rest with your eyes closed|We sleep at night.
+tell|tel|say something to someone|Tell me a story.
+their|ðeə|belonging to them|The birds leave their nest.
+these|ðiːz|more than one thing near you|These are my shoes.
+those|ðəʊz|things farther away|Look at those clouds.
+upon|əˈpɒn|on|Snow fell upon the hill.
+us|ʌs|you and me, or others and me|Come with us.
+use|juːz|do something with a tool|I use a pen to write.
+very|ˈveri|to a high degree|The mouse is very small.
+wash|wɒʃ|clean with water|I wash my hands.
+which|wɪtʃ|asks about a choice|Which hat is yours?
+why|waɪ|for what reason|Why is the sky blue?
+wish|wɪʃ|hope for something|I wish I could fly.
+work|wɜːk|a job to do|My work is done.
+would|wʊd|used to ask politely|Would you like some tea?
+write|raɪt|make words on paper|I write my name.
+your|jɔː|belonging to you|Is this your book?
+about|əˈbaʊt|on the subject of|Tell me about the sea.
+better|ˈbetə|feeling less ill|I feel better now.
+bring|brɪŋ|carry something here|Bring me a cup.
+carry|ˈkæri|hold while moving|I carry my bag.
+clean|kliːn|free from dirt|My hands are clean.
+cut|kʌt|divide with a sharp tool|We cut the cake.
+done|dʌn|finished|The washing is done.
+draw|drɔː|make a picture|I draw a tree.
+drink|drɪŋk|take in water or juice|I drink milk.
+eight|eɪt|one more than seven|A spider has eight legs.
+fall|fɔːl|drop down|Soft leaves fall.
+far|fɑː|a long way|We walked far from home.
+full|fʊl|with no room left|My cup is full.
+got|ɡɒt|past of get|I got a letter.
+grow|ɡrəʊ|get bigger|Seeds grow into trees.
+hold|həʊld|keep in your hand|Hold my hand.
+hot|hɒt|very warm|The sand is hot.
+hurt|hɜːt|feel pain|My feet hurt.
+if|ɪf|on the condition that|We can play if it stops raining.
+keep|kiːp|continue to have|You can keep the shell.
+kind|kaɪnd|caring and helpful|Be kind to others.
+laugh|lɑːf|make a happy sound|You make me laugh.
+light|laɪt|what helps us see|Light fills the room.
+long|lɒŋ|a great distance from end to end|The road is long.
+much|mʌtʃ|a large amount|There is too much rain.
+myself|maɪˈself|me, on my own|I did it myself.
+never|ˈnevə|at no time|I never swim alone.
+only|ˈəʊnli|just one|Only one bird stayed.
+own|əʊn|belonging to you alone|I have my own room.
+pick|pɪk|choose|Pick a book.
+seven|ˈsevən|one more than six|A week has seven days.
+shall|ʃæl|used to suggest something|Shall we go?
+show|ʃəʊ|let someone see|Show me your book.
+six|sɪks|one more than five|An ant has six legs.
+small|smɔːl|little in size|A seed is small.
+start|stɑːt|begin|The birds start to sing.
+ten|ten|one more than nine|I count to ten.
+today|təˈdeɪ|this day|The sun is warm today.
+together|təˈɡeðə|with each other|We walk home together.
+try|traɪ|make an effort|Please try again.
+warm|wɔːm|a little hot|The sand feels warm.
+</script>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),db=Object.create(null)
+const key='wordwell.progress', legacy='wordwell-dolch-1'
+const norm=x=>x.trim().toLowerCase().replaceAll('’',"'")
+const byId=new Map()
+for(const row of $('#words').textContent.trim().split('\n')){
+ // Optional fifth column is the permanent ID. Keep the original ID when editing spelling.
+ const [word,ipa,meaning,line,id=norm(word)]=row.split('|')
+ if(byId.has(id)||db[word])throw Error('Duplicate word ID: '+id)
+ db[word]={id,ipa,meaning,line};byId.set(id,word)
+}
+const words=Object.keys(db),order=[...new Set(['little','I','see','a','the','is','in','my','you','can',...words])].filter(w=>db[w])
+const sample='i see my can little play here come said they under what from were again every because their would together'.split(' ').map(id=>byId.get(id)).filter(Boolean)
+for(const w of order){if(sample.length>=20)break;if(!sample.includes(w))sample.push(w)}
+const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
+let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:'welcome'},page='Practice',filter='All',preview='',checked=false,passed=false
+let writable=true,baseline=null
+const rec=w=>state.records[db[w].id]||{},status=w=>rec(w).done?'Mastered':rec(w).miss?'Review':rec(w).seen?'Learning':'New'
+function decode(raw){
+ const data=JSON.parse(raw)
+ const old=data.version===undefined
+ if(!old&&(data.version!==2||data.app!=='wordwell'))throw Error('Unsupported version')
+ const valid=n=>Number.isSafeInteger(n)&&n>=0
+ if(!data.records||typeof data.records!=='object'||Array.isArray(data.records)||!Array.isArray(data.queue)||
+    ![0,1,2].includes(data.stage)||!valid(data.round)||!valid(data.pos)||data.pos>=Math.max(1,data.queue.length)||
+    ![undefined,null,'welcome','spell','fill','result'].includes(data.test))throw Error('Invalid save')
+ if(data.test&&data.test!=='welcome'){
+   const a=data.assessment
+   if(!a||![a.total,a.correct,a.confirmed].every(valid)||a.correct>a.total||a.confirmed>a.correct||
+     (data.test==='spell'&&data.stage!==1)||(data.test==='fill'&&data.stage!==2))throw Error('Invalid assessment')
+ }
+ if(data.pending!==undefined&&typeof data.pending!=='boolean')throw Error('Invalid answer')
+ const records=Object.create(null)
+ for(const [id,r] of Object.entries(data.records)){
+   if(!r||typeof r!=='object'||Array.isArray(r)||['seen','done'].some(k=>k in r&&typeof r[k]!=='boolean')||
+      ['miss','streak','due','failed'].some(k=>k in r&&!valid(r[k]))||('spelled' in r&&r.spelled!==-1&&!valid(r.spelled)))throw Error('Invalid record')
+   records[old?norm(id):id]=r
+ }
+ const queue=data.queue.map(id=>byId.get(old?norm(id):id))
+ const result={...data,records,queue}
+ if(queue.some(w=>!w)){
+   // Keep archived records, but discard a session that references missing content.
+   delete result.pending;Object.assign(result,{queue:[],pos:0,stage:0,test:null,round:data.round+1})
+ }
+ return result
+}
+function encode(data=state){
+ return JSON.stringify({...data,app:'wordwell',version:2,queue:data.queue.map(w=>db[w].id)})
+}
+function warn(msg){$('#storage').textContent=msg}
+function save(){
+ if(!writable)return false
+ try{
+   if(localStorage.getItem(key)!==baseline){writable=false;warn('Progress changed in another tab. Reload before continuing.');return false}
+   const raw=encode()
+   localStorage.setItem(key,raw);baseline=raw
+   warn('');return true
+ }catch{warn('Could not save. Download a backup before leaving.');return false}
+}
+try{
+ baseline=localStorage.getItem(key)
+ const raw=baseline??localStorage.getItem(legacy)
+ if(raw!==null){state=decode(raw);if(!baseline)save()}
+}catch{writable=false;warn('Saved progress could not be read. It has been left untouched. Changes here are temporary.')}
+function backup(){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([encode()],{type:'application/json'}))
+ a.download='wordwell-'+new Date().toISOString().slice(0,10)+'.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+async function restore(file){
+ if(!file||!writable)return
+ try{
+   const incoming=decode(await file.text())
+   if(!confirm('Replace your current progress with this backup?'))return
+   if(baseline)localStorage.setItem(key+'.before-restore',baseline)
+   const previous=state;state=incoming
+   if(!save()){state=previous;return}
+   go('Practice')
+ }catch{warn('Could not restore this file. Check the backup and available space.')}
+}
+function begin(test){
+ delete state.pending;state.test=test?'spell':null
+ state.round++
+ state.queue=test?[...sample]:[];state.stage=test?1:0;state.pos=0
+ if(test)state.assessment={total:sample.length,correct:0,confirmed:0}
+ checked=false;save();render(test)
+}
+function advanceTest(){
+ const score=state.assessment
+ if(passed){
+   if(state.test==='spell')score.correct++
+   else{score.confirmed++;rec(current()).done=true;rec(current()).streak=1}
+ }
+ checked=false
+ if(++state.pos===state.queue.length){
+   state.pos=0
+   state.queue=state.test==='spell'?state.queue.filter(w=>rec(w).spelled===state.round):[]
+   state.test=state.queue.length?'fill':'result';state.stage=state.queue.length?2:0
+ }
+ save();render(true)
+}
+function start(){
+ const due=order.filter(w=>!rec(w).done&&rec(w).miss&&rec(w).due<=state.round).sort((a,b)=>rec(a).due-rec(b).due)
+ const fresh=order.filter(w=>!rec(w).done&&!rec(w).miss)
+ state.queue=[...due.slice(0,3),...fresh,...due.slice(3)].slice(0,5)
+ if(!state.queue.length)state.queue=order.filter(w=>!rec(w).done).slice(0,5)
+ state.stage=state.pos=0
+}
+const prompts={
+ i:'I like apples.',see:'Can you see the moon?',my:'This is my book.',can:'A bird can fly.',
+ little:'A little duck swims by.',play:'We play in the garden.',here:'Come here, please.',
+ come:'Will you come with me?',said:'“Hello,” said the little boy.',they:'They are my friends.',
+ under:'A frog sits under a leaf.',what:'What is in the box?',from:'This card is from Dad.',
+ were:'We were at the park.',again:'Read it again, please.',every:'We walk to school every day.',
+ because:'I ran because it was raining.',their:'The children put on their shoes.',
+ would:'Would you like an apple?',together:'We sing together.'
+}
+function sentence(w){
+ return state.test==='spell'&&!preview ? prompts[db[w].id]??db[w].line : db[w].line
+}
+const current=()=>preview||state.queue[state.pos]
+function speak(line=false){
+ const w=current()
+ if(!window.speechSynthesis){$('#notice').textContent='Speech is unavailable. Try Safari or Chrome.';return}
+ speechSynthesis.cancel()
+ const cue=state.test==='spell'||['I','a','one','two','to','too','their','there','write','right','by','buy','for','four','no','know','see','our','here','its','your','are','be','new','ate','eight','where','which','would','blue','read','live','use','does','the','red','made','some','in','not','so','or','pull','you','we','my','him'].includes(w)
+ const u=new SpeechSynthesisUtterance(line?sentence(w):state.stage===1&&!preview&&cue?(w==='read'?'I can read a book.':sentence(w))+' ... '+(w==='read'?'reed':w):w==='a'?'A':w==='read'?'reed':w)
+ u.lang='en-GB';u.rate=line?.85:.78
+ u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('#notice').textContent='Audio unavailable. Check your English voice settings.'}
+ speechSynthesis.speak(u)
+}
+function card(w){
+ const {ipa,meaning,line}=db[w]
+ return '<h1>'+w+'</h1><div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p><div class="example"><blockquote>'+line.replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>')+'</blockquote><button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button></div>'
+}
+function render(play=false){
+ window.speechSynthesis?.cancel();$('#notice').textContent=''
+ const n=words.filter(w=>rec(w).done).length
+ $('nav').innerHTML=['Practice','Words','Mistakes','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
+ $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
+ if(preview){main.innerHTML='<article><div class="label">'+status(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
+ if(page==='Progress'){
+ main.innerHTML='<h2>Progress</h2><article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>';return}
+ if(page!=='Practice'){
+ main.innerHTML='<h2>'+page+'</h2><div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
+ if(state.test==='welcome'){
+ main.innerHTML='<div class="book"><div class="label">My English notebook</div><h1>Hello!</h1><p>Let’s find the words you know.</p><p>Listen to the sentence.<br>Type the missing word.<br>It’s OK to say “I don’t know”.</p><button class="primary" onclick="begin(true)">Try '+sample.length+' words →</button><p></p></div>';return}
+ if(state.test==='result'){
+ const a=state.assessment
+ main.innerHTML='<div class="book"><div class="label">First word check</div><h2>You spelt '+a.correct+' of '+a.total+' words.</h2><p>'+a.confirmed+' words passed both checks.<br>We’ll practise the rest together.</p><button class="primary" onclick="begin(false)">Start learning →</button></div>';return}
+ if(!state.queue.length)start()
+ const w=current(),s=state.stage
+ if(!w){main.innerHTML='<article class="stats"><h2>All '+words.length+' words mastered.</h2><p>Choose a word in Words to practise it again.</p></article>';return}
+ state.records[db[w].id]??={};state.records[db[w].id].seen=true;save()
+ const line=sentence(w).replace(new RegExp("\\b"+w+"\\b","i"),'______')
+ const task=state.test==='spell'?'<blockquote style="margin-top:32px">'+line+'</blockquote><button class="listen" onclick="speak()">'+icon+' Listen again</button>':s===1?'<button class="audio big" onclick="speak()" aria-label="Play word">'+icon+'</button><h2>Spell the last word you hear.</h2>':'<blockquote style="margin-top:38px">'+line+'</blockquote><button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>'
+ main.innerHTML='<div class="row"><h2>'+(state.test?'First word check':'Sight words')+'</h2><small>Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+(state.test?['Spell','Complete']:['Learn','Spell','Complete']).map((x,j)=>{const i=j+(state.test?1:0);return '<b class="'+(s===i?'on':'')+'"><i>'+(j+1)+'</i>'+x+'</b>'}).join('<em></em>')+'</div><article><div class="label">'+['Word & meaning','Listen and write','Fill in the blank'][s]+'</div>'+(s?task+'<input class="entry answer" aria-label="Your answer" placeholder="Type here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div>':card(w))+'</article><div class="actions"><button class="secondary" onclick="other()">'+(s?"I don’t know":'Skip to spelling' )+'</button><button class="primary" onclick="next()">'+(s?'Check':state.pos===state.queue.length-1?'Start spelling →':'Next word →')+'</button></div>'
+ if(s&&state.pending!==undefined){
+   passed=state.pending;checked=true
+   if(passed)$('.answer').value=w
+   feedback(w)
+ }
+ if(s)$('.answer').focus()
+ if(!checked&&(play||s))speak(s===2)
+}
+function go(p){page=p;preview='';checked=false;filter='All';render()}
+function list(q){
+ const a=words.filter(w=>(page==='Mistakes'?rec(w).miss:filter==='All'||status(w)===filter)&&w.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.localeCompare(b))
+ $('.list').innerHTML=a.map(w=>'<button class="item" data-word="'+w+'" onclick="preview=this.dataset.word;render()">'+w+'<small>/'+db[w].ipa+'/</small><small>'+(page==='Mistakes'?rec(w).miss+' missed · ':'')+status(w)+'</small></button>').join('')||'No words here yet.'
+}
+function add(){
+ const w=preview
+ if(state.test&&!confirm('Leave the first word check and practise this word?'))return
+ if(state.test){state.test=null;state.round++;state.queue=[]}
+ delete state.pending
+ state.records[db[w].id]={...rec(w),done:false,streak:0}
+ state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
+ state.stage=state.pos=0;go('Practice');speak()
+}
+function other(){
+ if(!state.stage){state.pos=0;state.stage=1;render(true)}
+ else if(!checked)check(true)
+}
+function check(show){
+ const w=current(),r=state.records[db[w].id],input=$('.answer')
+ if(!show&&!input.value.trim()){input.focus();return}
+ passed=!show&&norm(input.value)===norm(w)
+ if(state.test&&!passed)r.done=false
+ if(!passed){r.miss=(r.miss||0)+1;r.streak=0;r.failed=state.round;r.due=state.round+1}
+ if(state.stage===1)r.spelled=passed?state.round:-1
+ checked=true;state.pending=passed;feedback(w);save()
+}
+function feedback(w){
+ $('.answer').readOnly=true
+ $('.feedback').innerHTML=passed?'<b style="color:var(--green)">Correct · '+w+'</b>':'<b>'+w+'</b><br>'+sentence(w)
+ $('.primary').textContent='Continue →';$('.secondary').disabled=true
+}
+function next(){
+ if(!current()||state.test==="welcome"||state.test==="result")return
+ if(state.stage&&!checked)return check(false)
+ delete state.pending
+ if(state.test)return advanceTest()
+ const w=current(),r=state.records[db[w].id]
+ if(state.stage===2&&passed&&r.spelled===state.round&&r.failed!==state.round){
+ r.streak=(r.streak||0)+1;r.done=!r.miss||r.streak>=2;r.due=state.round+2
+ }
+ checked=false
+ if(++state.pos===state.queue.length){
+ state.pos=0
+ if(++state.stage===3){state.round++;start()}
+ }
+ save();render(true)
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&e.target.tagName!=='BUTTON'){e.preventDefault();next()}})
+render()
+</script></html>
