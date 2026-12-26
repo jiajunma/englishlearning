@@ -7,7 +7,9 @@ import sys
 
 here = Path(__file__).parent
 sources = json.loads((here / 'sources.json').read_text())
-index = (here / 'extension.tsv').read_text().splitlines()[1:]
+index = []
+for name in ('extension.tsv', 'reading.tsv'):
+    index.extend((here / name).read_text().splitlines()[1:])
 texts = {}
 for row in index:
     book, offset, quote = row.split('\t')

@@ -520,5 +520,143 @@
     "author": "Lafcadio Hearn",
     "url": "https://www.gutenberg.org/ebooks/8130",
     "sha256": "195a8ca4775ccebe7c3863cf8758523ef118c902d2f65177272b5d9a9c178447"
+  },
+  "135": {
+    "author": "Victor Hugo",
+    "title": "Les Misérables",
+    "url": "https://www.gutenberg.org/ebooks/135",
+    "sha256": "6cf3b9d6fc5e6f733737425267d3af296d7f99f9b9fd1d255a3ab7689a6346ab"
+  },
+  "148": {
+    "author": "Benjamin Franklin",
+    "title": "The Autobiography of Benjamin Franklin",
+    "url": "https://www.gutenberg.org/ebooks/148",
+    "sha256": "32b5b6ba76ad51ec1f5630836a5da2f733e893d885772f846bd62f2111ec6eae"
+  },
+  "2600": {
+    "author": "graf Leo Tolstoy",
+    "title": "War and Peace",
+    "url": "https://www.gutenberg.org/ebooks/2600",
+    "sha256": "2d5bb2ad5f422765e714617e21fa31bbaf8958aa79682c86fca6660fcc5d1b2b"
+  },
+  "158": {
+    "author": "Jane Austen",
+    "title": "Emma",
+    "url": "https://www.gutenberg.org/ebooks/158",
+    "sha256": "532b122b4e6a76cc556d6fdcd729b5892f5c4ce4a1b7060b9f832adfad8680dc"
+  },
+  "1994": {
+    "author": "Andrew Lang",
+    "title": "Adventures Among Books",
+    "url": "https://www.gutenberg.org/ebooks/1994",
+    "sha256": "9c0ca9df8f560ee8c0820c49d00f34ff8c85d47f55b8cb4296a82c474c882c2f"
+  },
+  "8131": {
+    "author": "E. H. Young",
+    "title": "The Misses Mallett (The Bridge Dividing)",
+    "url": "https://www.gutenberg.org/ebooks/8131",
+    "sha256": "d905fb9f5f13f4310252e68abf49287db353a8721b04c7f2f8efe65fc81d761e"
+  },
+  "161": {
+    "author": "Jane Austen",
+    "title": "Sense and Sensibility",
+    "url": "https://www.gutenberg.org/ebooks/161",
+    "sha256": "7bcd77c45cb32fb8d9f89402561270cc6a911c0a4e20667176d5be779fc3974a"
+  },
+  "35": {
+    "author": "H. G. Wells",
+    "title": "The Time Machine",
+    "url": "https://www.gutenberg.org/ebooks/35",
+    "sha256": "2892e919000e17c83e1dac51b30f4675db50536b644d7579fe8a89bb399a9bdc"
+  },
+  "1228": {
+    "author": "Charles Darwin",
+    "title": "On the Origin of Species By Means of Natural Selection",
+    "url": "https://www.gutenberg.org/ebooks/1228",
+    "sha256": "362142cb7c6f90850477520cfe2a62fe423ae92ea8eb6d9cd8b30ddb39de60b9"
+  },
+  "5000": {
+    "author": "da Vinci Leonardo",
+    "title": "The Notebooks of Leonardo Da Vinci — Complete",
+    "url": "https://www.gutenberg.org/ebooks/5000",
+    "sha256": "83e79e107270ea7cbbc4b478913978738ae3d763081e54bc173a663d08ca5b10"
+  },
+  "55150": {
+    "title": "Many-Storied Mountains: The Life of Glacier National Park",
+    "author": "Greg Beaumont",
+    "url": "https://www.gutenberg.org/ebooks/55150",
+    "sha256": "76a98ab147f35ddefa494e9ff6de43578bd0109077b69d727e816283c66c1cc9"
+  },
+  "25660": {
+    "title": "Games for the Playground, Home, School and Gymnasium",
+    "author": "Jessie H. Bancroft",
+    "url": "https://www.gutenberg.org/ebooks/25660",
+    "sha256": "14de9564abef7415d86a8800a830255b541f2a60b0ba333358dd178bec76fece"
+  },
+  "36": {
+    "author": "H. G. Wells",
+    "title": "The war of the worlds",
+    "url": "https://www.gutenberg.org/ebooks/36",
+    "sha256": "8417469e3ab664749f7b36ebb85799075818207b0380b54c27d07d592a44117d"
+  },
+  "28966": {
+    "title": "A Dear Little Girl at School",
+    "author": "Amy Ella Blanchard",
+    "url": "https://www.gutenberg.org/ebooks/28966",
+    "sha256": "603d5bacb2d95cf83a1bcf802a55dd6715d774a24d9a608520240021542fd112"
+  },
+  "10339": {
+    "author": "Jules Verne",
+    "title": "An Antarctic Mystery",
+    "url": "https://www.gutenberg.org/ebooks/10339",
+    "sha256": "c265db4e9c83fa8c7a7030d9436d9a7ea88c212a099cbb2da6bc5eb234c6178d"
+  },
+  "7439": {
+    "title": "English Fairy Tales",
+    "author": "Joseph Jacobs",
+    "url": "https://www.gutenberg.org/ebooks/7439",
+    "sha256": "8b83b419cc1296ab58195624068ef60b2822501c4a78676ee9faceb2b3d8510b"
+  },
+  "17034": {
+    "title": "English Fairy Tales",
+    "author": "Flora Annie Webster Steel",
+    "url": "https://www.gutenberg.org/ebooks/17034",
+    "sha256": "c2080ce1eaef47386c6780a8291d2700c7e0cda3401cddc209e4f1a472c2aa7a"
+  },
+  "3526": {
+    "author": "Jules Verne",
+    "title": "Five Weeks in a Balloon",
+    "url": "https://www.gutenberg.org/ebooks/3526",
+    "sha256": "1be95a1bc127220e2cb4fc4a10387c99de7ce85ae9a503a1ebca83bb9c90183c"
+  },
+  "244": {
+    "author": "Arthur Conan Doyle",
+    "title": "A Study in Scarlet",
+    "url": "https://www.gutenberg.org/ebooks/244",
+    "sha256": "8bbec71f9fa9c2acc9afe9be70560ca5f65c1bc95ef5af8252e9097f8d012497"
+  },
+  "12629": {
+    "title": "Language: An Introduction to the Study of Speech",
+    "author": "Edward Sapir",
+    "url": "https://www.gutenberg.org/ebooks/12629",
+    "sha256": "49edbac0b21cfbfebed193c777e4905a998dde95839eec30a9254f2b4b10bcdb"
+  },
+  "41288": {
+    "title": "Beginners' Book in Language. A Book for the Third Grade",
+    "author": "Harry Jewett Jeschke",
+    "url": "https://www.gutenberg.org/ebooks/41288",
+    "sha256": "133f3afa6e15de4789f589a42c02fc2a3f231595b4ebdb86a5ece2b8ab2f3601"
+  },
+  "288": {
+    "title": "The Certain Hour (Dizain des Poëtes)",
+    "author": "James Branch Cabell",
+    "url": "https://www.gutenberg.org/ebooks/288",
+    "sha256": "3982283d37fe37424484e6f41d52c80d812af2a550c9244557a9deb5264714ca"
+  },
+  "710": {
+    "author": "Jack London",
+    "title": "Love of Life, and Other Stories",
+    "url": "https://www.gutenberg.org/ebooks/710",
+    "sha256": "2a8da37f36aa2a114aa16b6e62dcca55f0779394e8cee18900de449a2ab16d0f"
   }
 }
