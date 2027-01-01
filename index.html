@@ -1492,7 +1492,7 @@ const nextCourse=()=>courses[courses.indexOf(unitName())+1]
 const unitName=()=>unitWords.has(state.unit)?state.unit:unit1
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
 let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:null},page='Practice',filter='All',preview='',checked=false
-let writable=true,baseline=null
+let writable=true,baseline=null,timeDirty=false
 const LIMIT=180000
 const unseen=Object.freeze({mastery:0,streak:0})
 const rec=w=>state.records[db[w].id]??unseen
@@ -1575,6 +1575,9 @@ function decode(raw){
         d.active>d.visible||d.pace>d.answers||d.timeouts>d.answers)throw Error('Invalid study day')
      if(d.studyMs!==undefined&&!valid(d.studyMs))throw Error('Invalid study time')
      if(d.learning&&!['newWords','reviews','mastered','correct','grammar','grammarCorrect','checks','checkCorrect'].every(k=>valid(d.learning[k])))throw Error('Invalid learning counts')
+     const l=d.learning
+     if(l&&(l.correct>l.newWords+l.reviews||l.mastered>l.correct||l.grammarCorrect>l.grammar||l.checkCorrect>l.checks))
+       throw Error('Inconsistent learning counts')
      if(d.games)for(const g of Object.values(d.games)){
        if(!g||!Object.keys(gameCounts()).every(k=>valid(g[k])))throw Error('Invalid game counts')
      }
@@ -1672,7 +1675,8 @@ function decode(raw){
    if(![1,2].includes(owner.retry))delete owner.retry
    if(typeof owner.typed!=='string'||owner.typed.length>40)delete owner.typed
    if(Number.isSafeInteger(owner.deadline)&&data.version!==5&&owner.deadline>Date.now())owner.deadline+=LIMIT-60000
-   if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+LIMIT)delete owner.deadline
+   if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+LIMIT||owner.deadline<=Date.now())delete owner.deadline
+   if(!valid(owner.remaining)||owner.remaining>LIMIT)delete owner.remaining
    if(typeof owner.expired!=='boolean')delete owner.expired
  }
  if((old||data.version<4)&&result.stage===2&&result.pending!==undefined&&result.queue[result.pos]){
@@ -1692,7 +1696,7 @@ function save(){
  try{
    if(localStorage.getItem(key)!==baseline){writable=false;warn('Progress changed in another tab. Reload before continuing.');return false}
    const raw=encode()
-   localStorage.setItem(key,raw);baseline=raw
+   localStorage.setItem(key,raw);baseline=raw;timeDirty=false
    warn('');return true
  }catch{warn('Could not save. Download a backup before leaving.');return false}
 }
@@ -1710,9 +1714,10 @@ try{
 }catch{writable=false;warn('Saved progress could not be read. It has been left untouched. Changes here are temporary.')}
 function backup(){
  trackTime()
+ if(timeDirty)save()
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([encode()],{type:'application/json'}))
- a.download='wordwell-'+new Date().toISOString().slice(0,10)+'.json'
+ a.download='wordwell-'+dayKey(Date.now())+'.json'
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 async function restore(file){
@@ -1720,8 +1725,8 @@ async function restore(file){
  try{
    const incoming=decode(await file.text())
    if(!confirm('Replace your current progress with this backup?'))return
-   if(baseline)localStorage.setItem(key+'.before-restore',baseline)
    pauseStudy()
+   if(baseline)localStorage.setItem(key+'.before-restore',baseline)
    const previous=state;state=incoming
    if(!save()){state=previous;return}
    go('Practice')
@@ -1748,7 +1753,7 @@ function stopClock(){
  clockHandle=null
 }
 function clearEntry(owner){
- delete owner.typed;delete owner.deadline;delete owner.expired;delete owner.retry
+ delete owner.typed;delete owner.deadline;delete owner.remaining;delete owner.expired;delete owner.retry
 }
 function remember(owner){
  owner.typed=$('.answer').value.slice(0,40)
@@ -1779,15 +1784,15 @@ function trackTime(now=Date.now()){
    day.active+=active
    if(page==='Word Game')gameDay(day).time+=active
    else day.studyMs=(day.studyMs??0)+active
-   lastTick=end;changed=true
+   lastTick=end;changed=true;timeDirty=true
  }
  if(now>=lastActivity+LIMIT||now<lastTick)lastActivity=null
  return changed
 }
 function pauseStudy(){
- const changed=trackTime()
+ trackTime()
  lastActivity=null
- if(changed)save()
+ if(timeDirty)save()
 }
 function studyEvent(){
  if(document.hidden||page==='Progress'||document.hasFocus?.()===false)return
@@ -1796,16 +1801,16 @@ function studyEvent(){
  trackTime(now)
  lastActivity=lastTick=now
 }
-function recordResponse(owner){
- const now=Date.now()
+function recordResponse(owner,now){
  trackTime(now)
  const elapsed=Math.min(LIMIT,Math.max(0,now-(owner.deadline-LIMIT)))
- const d=dayAt(now)
+ const d=dayAt(Math.min(now,owner.deadline))
  d.answers++
  d.responseMs+=elapsed
  if(owner.expired)d.timeouts++
  // No bonus for racing. Give a full minute to think before gradually reducing the timing component.
  d.pace+=owner.expired?0:Math.min(1,(LIMIT-elapsed)/(LIMIT-60000))
+ return dailyLearning(d)
 }
 function rollup(days){
  const total=emptyDay()
@@ -1829,8 +1834,7 @@ function duration(ms){
 function dailyLearning(d){
  return d.learning??={newWords:0,reviews:0,mastered:0,correct:0,grammar:0,grammarCorrect:0,checks:0,checkCorrect:0}
 }
-function recordLearning(owner,ok,mastered=false){
- const d=dailyLearning(dayAt(Date.now()))
+function recordLearning(d,owner,ok,mastered=false){
  if(owner===state){
    d[state.newWord?'newWords':'reviews']++
    if(ok)d.correct++
@@ -1857,8 +1861,8 @@ function sumGames(days,mode){
  }
  return total
 }
-function countEnd(game){
- if(gameEnded(game))gameDay()[game.missed>=LIVES?'lost':'won']++
+function countEnd(game,counters){
+ if(gameEnded(game))counters[game.missed>=LIVES?'lost':'won']++
 }
 const ratio=(a,b)=>b?Math.round(100*a/b)+'%':'—'
 function historyTable(headers,rows){
@@ -1913,10 +1917,35 @@ function studyReport(){
  '<details><summary>* How focus is estimated</summary><p>This is a rough activity estimate. It cannot measure attention. It appears after 5 answers and 30 seconds of study.</p><p>70% comes from active time while studying on screen. Time starts with an interaction, pauses after 60 seconds of inactivity and stops when you leave. A break counts against the estimate for at most 2 more minutes.</p><p>30% comes from response time. The first minute gets full credit, then credit falls to zero at 3 minutes. A timeout earns zero. Accuracy does not affect focus.</p></details></section>'
 }
 for(const type of ['pointerdown','keydown','input','scroll'])document.addEventListener(type,studyEvent,{passive:true})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStudy()})
+function pauseEntry(){
+ const owner=page==='Practice'?state:page==='Level Check'?state.level:page==='Grammar'?state.grammar:null
+ if(owner?.deadline){
+   owner.remaining=Math.min(LIMIT,Math.max(0,owner.deadline-Date.now()))
+   delete owner.deadline
+   timeDirty=true
+ }
+}
+function pausePage(){
+ pauseEntry()
+ pauseStudy()
+ stopClock()
+ if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
+}
+function resumePage(){
+ if(document.hidden)return
+ if(page==='Word Game'&&gamePaused){
+   stopClock()
+   lastGameTick=Date.now()
+   clockHandle=window.setInterval(gameStep,50)
+   return
+ }
+ render();studyEvent()
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pausePage():resumePage())
 window.addEventListener?.('blur',pauseStudy)
-window.addEventListener?.('pagehide',pauseStudy)
-window.setInterval(()=>{if(trackTime())save()},10000)
+window.addEventListener?.('pagehide',pausePage)
+window.addEventListener?.('pageshow',e=>{if(e.persisted)resumePage()})
+window.setInterval(()=>{if(trackTime()||timeDirty)save()},10000)
 const NEXT_DELAY=5000
 function finished(owner){
  return owner.pending===true||(owner.pending===false&&owner.retry===2)
@@ -1954,7 +1983,11 @@ function clock(owner,onTimeout){
  input.value=owner.typed||''
  input.oninput=()=>remember(owner)
  input.focus()
- if(!owner.deadline){owner.deadline=Date.now()+LIMIT;save()}
+ if(!owner.deadline){
+   owner.deadline=Date.now()+(owner.remaining??LIMIT)
+   delete owner.remaining
+   save()
+ }
  function tick(){
    const seconds=Math.max(0,Math.ceil((owner.deadline-Date.now())/1000))
    $('.countdown').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
@@ -1968,14 +2001,15 @@ function clock(owner,onTimeout){
 }
 function submitEntry(owner,skip){
  const value=norm($('.answer').value).replace(/ +/g,' ')
- const expired=Date.now()>=owner.deadline
+ const now=Date.now()
+ const expired=now>=owner.deadline
  if(!skip&&!expired&&!value){$('.answer').focus();return null}
  stopClock()
  owner.expired=expired
- if(!owner.retry)recordResponse(owner)
+ const daily=owner.retry?null:recordResponse(owner,now)
  owner.typed=value.slice(0,40)
  delete owner.deadline
- return skip?'':owner.typed
+ return {value:skip?'':owner.typed,daily}
 }
 function escapeText(text){
  return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -2093,7 +2127,7 @@ function toggleFalling(on){
 }
 function challengeLine(line,w,l){
  const answered=l.pending!==undefined
- const elapsed=answered?(l.fallTime??0):l.deadline?LIMIT-(l.deadline-Date.now()):0
+ const elapsed=answered?(l.fallTime??0):l.deadline?LIMIT-(l.deadline-Date.now()):LIMIT-(l.remaining??LIMIT)
  const offset=Math.max(0,Math.min(LIMIT,elapsed))
  const phrase=readLine(inlineText(line,w,l),'level',answered?'fill stopped':'fill')
  if(!fallingEnabled())return phrase
@@ -2115,12 +2149,13 @@ function levelAnswer(skip=false){
  if(!w)return
  if(l.pending===undefined){
    const elapsed=LIMIT-l.deadline+Date.now()
-   const value=submitEntry(l,skip)
-   if(value===null)return
+   const entry=submitEntry(l,skip)
+   if(!entry)return
+   const value=entry.value
    l.fallTime=elapsed
    l.pending=!skip&&value===norm(w)
    if(!l.retry){
-     recordLearning(l,l.pending)
+     recordLearning(entry.daily,l,l.pending)
      if(fallingEnabled())gradeHealth(l)
    }
  }else{
@@ -2215,9 +2250,10 @@ function choose(name){
  if(!unitWords.has(name))return
  const old=unitName()
  if(old===name){state.unit=name;save();go('Practice');return}
+ if(page==='Practice')pauseEntry()
  const slots=state.sessions??={}
  if(state.queue.length){
-   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,retry:state.retry,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,expired:state.expired,
+   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,retry:state.retry,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,remaining:state.remaining,expired:state.expired,
      spelled:state.queue.filter(w=>rec(w).spelled===state.round).map(w=>db[w].id),
      failed:state.queue.filter(w=>rec(w).failed===state.round).map(w=>db[w].id)}
  }
@@ -2231,7 +2267,7 @@ function choose(name){
    const pos=last.ids.slice(0,last.pos).filter(valid).length
    if(pos<ids.length){
      state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
-     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,retry:last.retry,newWord:last.newWord,typed:last.typed,deadline:last.deadline,expired:last.expired})
+     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,retry:last.retry,newWord:last.newWord,typed:last.typed,deadline:last.deadline,remaining:last.remaining,expired:last.expired})
      for(const id of ids){
        const r=state.records[id]??={...unseen}
        if(last.spelled.includes(id))r.spelled=state.round
@@ -2452,11 +2488,12 @@ function grammarNext(show=false){
  if(!q)return
  if(retryQuestion(g))return
  if(g.pending!==undefined){clearEntry(g);delete g.pending;delete g.id;save();render();return}
- const value=submitEntry(g,show)
- if(value===null)return
+ const entry=submitEntry(g,show)
+ if(!entry)return
+ const value=entry.value
  g.pending=!show&&value===q[2]
  if(!g.retry){
-   recordLearning(g,g.pending)
+   recordLearning(entry.daily,g,g.pending)
    const item=g.scores[g.id]??={value:0}
    item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
    item.due=++g.turn+(g.pending?4:2)
@@ -2717,8 +2754,9 @@ function gameStep(now=Date.now()){
    g.blocks=g.blocks.filter(b=>!missed.includes(b))
    for(const block of missed)recordLetter(block,false)
    g.missed+=missed.length
-   gameDay().missed+=missed.length
-   countEnd(g)
+   const counters=gameDay(dayAt(now))
+   counters.missed+=missed.length
+   countEnd(g,counters)
    if(!g.blocks.length)g.wait=Math.max(g.wait,550)
    save()
    if(gameEnded(g))return finishGame()
@@ -2753,8 +2791,9 @@ function hitLetter(letter){
  }
  const [solved]=g.blocks.splice(i,1)
  const gain=recordLetter(solved,true)
- gameDay().cleared++
- countEnd(g)
+ const counters=gameDay()
+ counters.cleared++
+ countEnd(g,counters)
  if(isGentle())settleStack(g)
  const w=byId.get(solved.id)
  if(gameEnded(g)){
@@ -2847,7 +2886,14 @@ function render(play=false){
  if(!checked&&s)speak(true)
  else if(!s)introduce()
 }
-function go(p){if(p!==page)pauseStudy();if(p!==page){browseUnit='';readingFilter='';queryText='';filter='All'}page=p;preview='';checked=false;render(p==='Level Check');studyEvent()}
+function go(p){
+ if(p!==page){
+   pauseEntry();pauseStudy()
+   browseUnit='';readingFilter='';queryText='';filter='All'
+ }
+ page=p;preview='';checked=false
+ render(p==='Level Check');studyEvent()
+}
 function list(q){
  queryText=q
  const panel=$('.notes')
@@ -2880,15 +2926,16 @@ function practiceAnswer(skip=false){
 function check(show=false){
  if(state.stage!==2||state.pending!==undefined)return
  const w=current(),r=state.records[db[w].id]
- const written=submitEntry(state,show)
- if(written===null)return
+ const entry=submitEntry(state,show)
+ if(!entry)return
+ const written=entry.value
  const ok=!show&&!!written&&(written===norm(w)||written===variants[w])
  // A retry follows a revealed correction, so it cannot earn an independent success.
  if(!state.retry){
    state.newWord=!state.reviewTail&&!attempted(w)
    const wasDone=r.done
    grade(r,ok)
-   recordLearning(state,ok,!wasDone&&r.done)
+   recordLearning(entry.daily,state,ok,!wasDone&&r.done)
    if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
    r.due=state.round+(ok?2:1)
  }

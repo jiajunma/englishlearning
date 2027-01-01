@@ -233,7 +233,8 @@ try{
  now+=181000;timed.tick()
  assert.equal(timed.state.pending,undefined)
  timed.go('Practice')
- assert.equal(timed.state.pending,false)
+ assert.equal(timed.state.pending,undefined)
+ assert.equal(timed.node('.countdown').textContent,'3:00')
 }finally{Date.now=realNow}
 const savedV3={app:'wordwell',version:3,round:7,unit:one,stage:1,queue:['why'],pos:0,pending:false,records:{why:{miss:1,spelling:0}},sessions:{[two]:{ids:['apple'],pos:0,stage:1,spelled:[],failed:[],pending:true}}}
 const oldStore={[key]:JSON.stringify(savedV3)}
