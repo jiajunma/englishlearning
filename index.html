@@ -2374,18 +2374,21 @@ function eligibleWords(){
 function letterChoices(w){
  return [...w].map((letter,i)=>/[a-z]/i.test(letter)?i:-1).filter(i=>i!==-1)
 }
-const GAME_SIZE=12, MAX_BLOCKS=6, FLOOR=3, LIVES=5
+const MAX_BLOCKS=6, FLOOR=3, LIVES=5
 const clearedWords=g=>g.used.length-g.blocks.length-g.missed
-const gameEnded=g=>g.missed>=LIVES||(g.used.length===GAME_SIZE&&!g.blocks.length)
+const gameEnded=g=>g.missed>=LIVES||(g.used.length===g.target&&!g.blocks.length)
 function lifeBar(g){
  const hp=LIVES-g.missed
  const segments=Array.from({length:LIVES},(_,i)=>i<hp?'<i class="full"></i>':'<i></i>').join('')
  return '<span class="heart" aria-hidden="true">♥</span><span class="segments" role="meter" aria-label="Lives" aria-valuemin="0" aria-valuemax="'+LIVES+'" aria-valuenow="'+hp+'">'+segments+'</span><small>'+hp+' / '+LIVES+'</small><small>'+clearedWords(g)+' cleared</small>'
 }
 // Times in milliseconds per row and between arrivals.
-const speeds={Easy:{row:1700,spawn:1650},Normal:{row:1150,spawn:1150},Fast:{row:800,spawn:850}}
+const speeds={
+ Easy:{row:4000,spawn:4000,words:10},
+ Normal:{row:3000,spawn:3000,words:15},
+ Hard:{row:2000,spawn:2000,words:20}
+}
 function laneCount(){return window.matchMedia?.('(max-width: 650px)').matches?2:3}
-function pace(g){return g.used.length>=GAME_SIZE/2 ? .85 : 1}
 function placeLanes(g){
  const n=laneCount()
  const heights=Array(n).fill(FLOOR+1)
@@ -2418,21 +2421,29 @@ function freeLane(g){
 let gamePool=[],lastGameTick=0,gamePaused=false
 function validDropGame(game,pool){
  if(!game||!Array.isArray(game.blocks)||!Array.isArray(game.used))return false
- if(game.used.length>GAME_SIZE||game.blocks.length>MAX_BLOCKS||game.used.length<game.blocks.length)return false
+ if(game.used.length>speeds.Hard.words||game.blocks.length>MAX_BLOCKS||game.used.length<game.blocks.length)return false
  if(!Number.isSafeInteger(game.errors)||game.errors<0||new Set(game.blocks.map(b=>b?.id)).size!==game.blocks.length)return false
  if(game.missed!==undefined&&(!Number.isInteger(game.missed)||game.missed<0||game.missed>Math.min(LIVES,game.used.length-game.blocks.length)))return false
- if(!Number.isFinite(game.wait)||game.wait<0||game.wait>2000)return false
+ if(!Number.isFinite(game.wait)||game.wait<0||game.wait>speeds.Easy.spawn)return false
  const valid=b=>b&&pool.includes(byId.get(b.id))&&letterChoices(byId.get(b.id)).includes(b.gap)
  return game.used.every(valid)&&game.blocks.every(b=>valid(b)&&game.used.some(u=>u.id===b.id&&u.gap===b.gap)&&
    Number.isFinite(b.row)&&b.row>=0&&b.row<=4)
 }
 function dropSpeed(){
+ if(state.dropSpeed==='Fast')return 'Hard'
  return Object.hasOwn(speeds,state.dropSpeed)?state.dropSpeed:'Normal'
 }
 function changeSpeed(name){
  if(!Object.hasOwn(speeds,name))return
  const g=state.dropGame
- if(g)g.wait=Math.min(2000,g.wait*speeds[name].spawn/speeds[dropSpeed()].spawn)
+ if(g&&!gameEnded(g)){
+   const mode=speeds[name]
+   g.wait=Math.min(mode.spawn,g.wait*mode.spawn/speeds[dropSpeed()].spawn)
+   // Keep every word already on screen when switching to a shorter difficulty.
+   if(g.used.length<=mode.words)g.target=mode.words
+   $('#gameMessage').textContent=g.target===mode.words?'Fill the gap before the word lands!':'Shorter round starts next game.'
+   paintBoard()
+ }
  state.dropSpeed=name
  lastGameTick=Date.now();save()
 }
@@ -2451,7 +2462,7 @@ function drawBlock(g){
  g.blocks.push({id,gap,row:0,lane})
  g.lastLane=lane
  g.used.push({id,gap})
- g.wait=speeds[dropSpeed()].spawn*pace(g)
+ g.wait=speeds[dropSpeed()].spawn
  paintBoard()
  save()
  sayBlock(g.blocks.length-1,true)
@@ -2473,7 +2484,8 @@ function paintBoard(){
  $('#board').style.setProperty('--lanes',g.lanes)
  $('#board').innerHTML=g.blocks.map(gameTile).join('')
  $('#wordLives').innerHTML=lifeBar(g)
- $('#cleared').textContent=finished+' / '+GAME_SIZE+' played'
+ $('#cleared').textContent=finished+' / '+g.target+' played'
+ $('#gameProgress').max=g.target
  $('#gameProgress').value=finished
 }
 function gameStep(now=Date.now()){
@@ -2482,7 +2494,7 @@ function gameStep(now=Date.now()){
  const elapsed=Math.min(250,Math.max(0,now-lastGameTick))
  lastGameTick=now
  if(g.lanes!==laneCount()){placeLanes(g);paintBoard();save()}
- const distance=elapsed/(speeds[dropSpeed()].row*pace(g))
+ const distance=elapsed/speeds[dropSpeed()].row
  const missed=[]
  for(let i=0;i<g.blocks.length;i++){
    const block=g.blocks[i]
@@ -2502,7 +2514,7 @@ function gameStep(now=Date.now()){
    $('#gameMessage').textContent='−'+missed.length+' ♥ · '+missed.map(b=>byId.get(b.id)).join(', ')
  }
  g.wait=Math.max(0,g.wait-elapsed)
- if(g.wait===0&&g.used.length<GAME_SIZE&&g.blocks.length<Math.min(MAX_BLOCKS,gamePool.length))drawBlock(g)
+ if(g.wait===0&&g.used.length<g.target&&g.blocks.length<Math.min(MAX_BLOCKS,gamePool.length))drawBlock(g)
 }
 function toggleGame(){
  gamePaused=!gamePaused
@@ -2533,7 +2545,7 @@ function hitLetter(letter){
    return
  }
  $('#gameMessage').textContent=(state.encouragement===false?'Correct! ':'✿ Well done! ')+w
- g.wait=Math.min(g.wait,g.blocks.length?450:350)
+ if(!g.blocks.length)g.wait=Math.min(g.wait,1000)
  paintBoard()
  save()
 }
@@ -2541,7 +2553,7 @@ function finishGame(){
  stopClock()
  const g=state.dropGame
  window.speechSynthesis?.cancel()
- const title=g.missed>=LIVES?'Game Over':g.missed?'Round complete!':'All 12 words cleared!'
+ const title=g.missed>=LIVES?'Game Over':g.missed?'Round complete!':'All '+g.target+' words cleared!'
  main.innerHTML='<article class="stats"><div class="label">Word Game</div><h2>'+title+'</h2><div class="health">'+lifeBar(g)+'</div><p>'+g.missed+' missed · '+g.errors+' extra '+(g.errors===1?'guess':'guesses')+'</p><div class="actions"><button onclick="go(&quot;Practice&quot;)">Practice</button><button class="primary" onclick="wordGame(true)">Play again →</button></div></article>'
 }
 function wordGame(restart=false){
@@ -2553,9 +2565,14 @@ function wordGame(restart=false){
    return
  }
  if(restart||!validDropGame(state.dropGame,gamePool)){
-   state.dropGame={blocks:[],used:[],wait:0,errors:0,missed:0}
+   state.dropGame={blocks:[],used:[],wait:0,errors:0,missed:0,target:speeds[dropSpeed()].words}
  }
  const g=state.dropGame
+ if(![10,12,15,20].includes(g.target)||g.target<g.used.length){
+   const oldComplete=g.used.length===12&&!g.blocks.length
+   g.target=oldComplete?12:Math.max(speeds[dropSpeed()].words,[10,12,15,20].find(n=>n>=g.used.length))
+   save()
+ }
  if(g.missed===undefined){
    // Give words parked by the old stacking game a fresh fall without charging lives.
    g.missed=0
@@ -2565,10 +2582,10 @@ function wordGame(restart=false){
  }
  if(gameEnded(g))return finishGame()
  placeLanes(g)
- const select='<select aria-label="Speed" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option '+(s===dropSpeed()?'selected':'')+'>'+s+'</option>').join('')+'</select>'
+ const select='<select aria-label="Difficulty" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option value="'+s+'" '+(s===dropSpeed()?'selected':'')+'>'+s+' · '+speeds[s].words+'</option>').join('')+'</select>'
  const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="hitLetter(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
- main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="12"></progress><small id="cleared"></small></div><div class="health" id="wordLives" aria-live="polite"></div><div id="board"></div><div id="gameMessage" role="status">Fill the gap before the word lands!</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
- if(!g.blocks.length&&g.used.length<GAME_SIZE)drawBlock(g)
+ main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="'+g.target+'"></progress><small id="cleared"></small></div><div class="health" id="wordLives" aria-live="polite"></div><div id="board"></div><div id="gameMessage" role="status">Fill the gap before the word lands!</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
+ if(!g.blocks.length&&g.used.length<g.target)drawBlock(g)
  else{paintBoard();sayBlock(g.blocks.length-1)}
  lastGameTick=Date.now()
  clockHandle=window.setInterval(gameStep,50)
