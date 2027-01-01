@@ -36,7 +36,6 @@ svg{width:25px}.meaning{margin:10px 0 28px;font-size:21px}
 .example{padding:18px 0 0;border-top:1px solid var(--line)}
 blockquote{font-size:clamp(22px,4vw,31px);line-height:1.6;margin:0 0 14px}
 mark{background:linear-gradient(transparent 74%,#ffe2a0 74%);color:var(--green);font-weight:bold}
-.listen{display:inline-flex;align-items:center;gap:10px;color:var(--green);font-size:17px}
 .actions{padding:24px 0;gap:12px}
 .primary{padding:13px 27px;background:#285491;border-radius:7px;color:#fff;font-size:20px}
 .primary:hover{background:#1d4077;color:white;text-decoration:none}
@@ -97,6 +96,26 @@ blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
 .study td,.study th{border-bottom:1px solid var(--line);padding:10px 2px;text-align:right}
 .study th:first-child{text-align:left}.study details,.study p{font-size:15px;color:var(--muted);margin:12px 0}.study summary{cursor:pointer}
 @media(max-width:550px){.study table{font-size:14px}}
+.readLine{cursor:pointer;touch-action:manipulation;color:#263b59}
+.readLine:focus-visible{outline:2px dashed #5080aa;outline-offset:3px}
+.readLine input{cursor:text}
+@media(hover:hover){.readLine:hover{color:#255591}}
+.tapHint{display:block;text-align:center;font-size:14px;color:var(--muted);margin:8px auto}
+.checkHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dropSwitch{display:inline-flex;align-items:center;gap:8px;font-size:16px;cursor:pointer}
+.dropSwitch input{appearance:auto;width:19px;height:19px;accent-color:#285491}
+.dropZone{--travel:clamp(96px,21vh,196px);padding:10px 0 calc(var(--travel) + 10px);margin:10px auto 14px;background:repeating-linear-gradient(transparent 0 43px,#c4d6e14d 43px 44px);border-bottom:2px dashed #88a8bf}
+.dropZone blockquote.fill{margin:0;background:#fffefaed;border-radius:5px}
+.dropZone .readLine{animation:fall var(--duration) linear var(--delay) both}
+.dropZone .stopped{animation-play-state:paused}
+@keyframes fall{
+ 0%{transform:translateY(-8px)}
+ 1%{transform:translateY(calc(var(--travel)*.18))}
+ 8%{transform:translateY(calc(var(--travel)*.48))}
+ 100%{transform:translateY(var(--travel))}
+}
+@media(max-height:600px){.dropZone{--travel:74px}}
+@media(prefers-reduced-motion:reduce){.dropZone .readLine{animation:none}.dropZone{padding-bottom:10px;background:none;border:0}}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -1786,16 +1805,61 @@ function controls(owner,method){
  return '<div class="actions">'+(owner.pending===undefined?'<button class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<span></span>')+
  '<button class="primary" onclick="'+method+'()">'+(owner.pending===undefined?'Check':'Continue →')+'</button></div>'
 }
+function readLine(content,mode,classes='fill'){
+ return '<blockquote tabindex="0" data-read="'+mode+'" title="Tap to listen" aria-label="Read sentence aloud" class="readLine '+classes+'">'+content+'</blockquote>'
+}
+function playLine(mode){
+ if(mode==='level')levelAudio()
+ else if(mode==='grammar')hearGrammar()
+ else if(mode==='practice')speak(true)
+}
+function lineEvent(e){
+ if(e.target.tagName==='INPUT')return
+ const line=e.target.closest?.('[data-read]')
+ if(!line)return
+ if(e.type==='pointerdown'){
+   if(e.pointerType==='mouse')e.preventDefault()
+   return
+ }
+ if(e.type==='keydown'){
+   if(!['Enter',' '].includes(e.key)||e.repeat||e.isComposing)return
+   e.preventDefault()
+ }
+ playLine(line.dataset.read)
+}
+for(const type of ['pointerdown','click','keydown'])document.addEventListener(type,lineEvent)
+const tapHint='<small class="tapHint">Tap the sentence to hear it again.</small>'
+function fallingEnabled(){
+ return state.falling!==false&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+function fallingOption(){
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return ''
+ return '<label class="dropSwitch"><input type="checkbox" '+(fallingEnabled()?'checked':'')+' onchange="toggleFalling(this.checked)">Falling sentences</label>'
+}
+function toggleFalling(on){
+ state.falling=on
+ save();render()
+}
+function challengeLine(line,w,l){
+ const answered=l.pending!==undefined
+ const elapsed=answered?(l.fallTime??0):l.deadline?LIMIT-(l.deadline-Date.now()):0
+ const offset=Math.max(0,Math.min(LIMIT,elapsed))
+ const phrase=readLine(inlineText(line,w,l),'level',answered?'fill stopped':'fill')
+ if(!fallingEnabled())return phrase
+ return '<div class="dropZone" style="--duration:'+LIMIT+'ms;--delay:-'+offset+'ms">'+phrase+'</div>'
+}
 function levelAnswer(skip=false){
  const l=state.level,w=levelWord()
  if(!w)return
  if(l.pending===undefined){
+   const elapsed=LIMIT-l.deadline+Date.now()
    const value=submitEntry(l,skip)
    if(value===null)return
+   l.fallTime=elapsed
    l.pending=!skip&&value===norm(w)
  }else{
    if(l.pending){if(l.phase===1)l.right.push(w);else l.confirmed++}
-   delete l.pending;clearEntry(l)
+   delete l.pending;delete l.fallTime;clearEntry(l)
    if(++l.index===(l.phase===1?sample.length:l.right.length)){
      l.phase=l.phase===1&&l.right.length?2:3;l.index=0
    }
@@ -1807,11 +1871,11 @@ function levelCheck(play){
  const l=state.level
  if(!l||l.phase===3){
    const summary=l?'<h2>'+l.right.length+' / '+sample.length+' spelt correctly</h2><p>'+l.confirmed+' passed both checks.</p>':'<h2>Try 20 words</h2><p>Listen and type the missing word.<br>Then try a new sentence for each correct word.</p>'
-   main.innerHTML='<h2>Level Check</h2><article class="stats">'+summary+'<p>Your practice progress stays the same.</p><button class="primary" onclick="beginCheck()">'+(l?'Try again':'Start check')+'</button></article>'
+   main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'</div><article class="stats">'+(fallingEnabled()?'<p>Fill in the word before the sentence reaches the line.</p>':'')+summary+'<p>Your practice progress stays the same.</p><button class="primary" onclick="beginCheck()">'+(l?'Try again':'Start check')+'</button></article>'
    return
  }
  const w=levelWord(),first=l.phase===1,line=first?prompts[db[w].id][0]:db[w].line
- main.innerHTML='<div class="row"><h2>Level Check</h2><small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div><article class="stats">'+promptTitle(l,'Complete the sentence')+meaning(w)+'<blockquote class="fill">'+inlineText(line,w,l)+'</blockquote>'+credit(w,first)+'<button class="listen" onclick="levelAudio()">'+icon+' Listen again</button></article>'+controls(l,'levelAnswer')
+ main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div><article class="stats">'+promptTitle(l,'Complete the sentence')+meaning(w)+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
  clock(l,levelAnswer)
  if(play&&l.pending===undefined)levelAudio()
 }
@@ -2083,7 +2147,7 @@ function picture(w){
 const variants={color:'colour',center:'centre',practice:'practise',toward:'towards'}
 function card(w){
  const {ipa,meaning,line}=db[w]
- return '<h1>'+w+'</h1>'+(variants[w]?'<small>Also spelt '+variants[w]+'</small>':'')+'<div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example"><blockquote>'+line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>')+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button></div>'
+ return '<h1>'+w+'</h1>'+(variants[w]?'<small>Also spelt '+variants[w]+'</small>':'')+'<div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example">'+readLine(line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>'),'practice','exampleLine')+credit(w)+tapHint+'</div>'
 }
 const grammarItems=[[0, "like", "likes", "He likes you.", 113, 250040], [0, "play", "play", "They play all day.", 236, 48415], [0, "go", "goes", "There he goes!", 12, 137241], [0, "have", "has", "She has twelve.", 113, 167371], [0, "have", "have", "I have none.", 514, 273174], [0, "do", "does", "What does the bee do?", 76703, 27999], [0, "do", "do", "Yes, I do.", 113, 125099], [0, "sleep", "sleeps", "He sleeps under the root of this tree.", 23661, 186884], [0, "sing", "sing", "Birds sing in tune", 76703, 14463], [0, "fall", "falls", "It falls on field and tree,", 25610, 9643], [0, "want", "wants", "He wants me to come.", 113, 228602], [0, "make", "makes", "She makes me better.", 113, 213154], [0, "grow", "grows", "The dragon grows small at night!", 23661, 186851], [0, "live", "lives", "He lives in there.", 113, 67435], [0, "come", "comes", "And how fast it comes!", 12, 68508], [0, "be", "is", "This is my garden.", 113, 321168], [0, "be", "am", "And now, who am I?", 12, 49948], [0, "be", "are", "You are the one for that.", 514, 496588], [1, "go", "went", "So they went.", 23661, 44133], [1, "see", "saw", "I saw you.", 514, 256394], [1, "eat", "ate", "He ate and he drank.", 236, 124524], [1, "drink", "drank", "He ate and he drank.", 236, 124524], [1, "do", "did", "I did it!", 113, 349592], [1, "say", "said", "And he said so.", 23661, 88673], [1, "run", "ran", "The dragon ran after her.", 23661, 2424], [1, "fly", "flew", "Just then a Crow flew by.", 19994, 11736], [1, "find", "found", "I found it.", 113, 270245], [1, "come", "came", "I am glad you came.", 113, 193579], [1, "take", "took", "George took no notice.", 23661, 73100], [1, "give", "gave", "Aunt gave me the ring today.", 514, 406724], [1, "shake", "shook", "Alice shook her head.", 12, 121806], [1, "begin", "began", "Colin began to laugh.", 113, 265936], [1, "be", "were", "These were his words.", 205, 267094], [1, "be", "was", "He was a very proud boy.", 113, 333401], [2, "sing", "is singing", "A lark is singing,", 76703, 22910], [2, "sing", "are singing", "And all the birds are singing.", 76703, 26980], [2, "go", "am going", "I am going.", 113, 331119], [2, "go", "are going", "You are going to your uncle.", 113, 14746], [2, "go", "is going", "And now at last the sun is going down behind the wood,", 25610, 18053], [2, "play", "are playing", "When children are playing alone on the green,", 25610, 33438], [2, "sleep", "are sleeping", "Flowers are closed and lambs are sleeping;", 76703, 32255], [2, "get", "are getting", "My stockings are getting tighter.", 113, 131792], [2, "make", "is making", "Magic is making me well!", 113, 341833], [2, "grow", "is growing", "Martha says my hair is growing thicker.", 113, 237855], [2, "do", "is doing", "I wonder what the world is doing now.", 205, 392006], [2, "cry", "are crying", "Whenever the trees are crying aloud,", 25610, 11509]]
 const topics=['Simple present','Simple past','Present continuous']
@@ -2101,7 +2165,7 @@ function grammar(){
  const [k,base,answer,line,b]=item
  g.id=id(item)
  const [author,title]=sources[b]
- main.innerHTML+='<small>'+(pool.length-ready.length)+' / '+pool.length+' mastered</small><article>'+promptTitle(g,'Use the '+topics[k].toLowerCase()+' form of “'+base+'”')+'<blockquote class="fill">'+inlineText(line,answer,g)+'</blockquote><p class="credit">'+author+' · <i>'+title+'</i></p><button class="listen" onclick="hearGrammar()">'+icon+' Listen</button>'+(g.pending!==undefined?'<p><small>'+tips[k]+'</small></p>':'')+'</article>'+controls(g,'grammarNext')
+ main.innerHTML+='<small>'+(pool.length-ready.length)+' / '+pool.length+' mastered</small><article>'+promptTitle(g,'Use the '+topics[k].toLowerCase()+' form of “'+base+'”')+readLine(inlineText(line,answer,g),'grammar')+'<p class="credit">'+author+' · <i>'+title+'</i></p>'+tapHint+(g.pending!==undefined?'<p><small>'+tips[k]+'</small></p>':'')+'</article>'+controls(g,'grammarNext')
  clock(g,grammarNext);save()
 }
 function grammarQuestion(){
@@ -2203,7 +2267,7 @@ function render(play=false){
  if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
  state.records[db[w].id]??={...unseen};state.records[db[w].id].seen=true;save()
  const review=courseOf(w)!==unitName()||(attempted(w)&&state.pending===undefined)
- const task=s?promptTitle(state,'Fill in the blank')+meaning(w)+'<blockquote class="fill">'+inlineText(sentence(w),w,state)+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>':'<div class="label">Word &amp; meaning</div>'+card(w)
+ const task=s?promptTitle(state,'Fill in the blank')+meaning(w)+readLine(inlineText(sentence(w),w,state),'practice')+credit(w)+tapHint:'<div class="label">Word &amp; meaning</div>'+card(w)
  const actions=s?controls(state,'practiceAnswer'):'<div class="actions"><button class="secondary" onclick="other()">Go to blanks</button><button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
  const steps=state.reviewTail?'Complete the sentences': ['Learn','Complete'].map((x,i)=>'<b class="'+(Boolean(s)===Boolean(i)?'on':'')+'"><i>'+(i+1)+'</i>'+x+'</b>').join('<em></em>')
  main.innerHTML=menu()+'<div class="row"><h2>'+(state.reviewTail?'20-word review':unitName().split(' · ')[1])+'</h2><small>'+(state.reviewTail?'':review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
@@ -2272,7 +2336,8 @@ function next(){
  }
  save();render(true)
 }
-document.addEventListener('keydown',e=>{if(page==='Level Check'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();levelAnswer();return}
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.target.dataset?.read)return
+ if(page==='Level Check'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&!e.repeat&&!e.isComposing){e.preventDefault();levelAnswer();return}
  if(page==='Grammar'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();grammarNext();return}
  if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();next()}})
 render()

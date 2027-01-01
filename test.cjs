@@ -11,7 +11,7 @@ function open(store,src=html){
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){if(state.stage){$('.answer').value=ok?current():'???';next()}next()}}`)(document,{speechSynthesis:speech,tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
 }
 const store={}
@@ -194,7 +194,7 @@ try{
  timed.other()
  assert.equal(timed.state.stage,2)
  assert(timed.main.innerHTML.includes('Meaning'))
- assert.match(timed.main.innerHTML,/<blockquote class="fill"><input [^>]+> did you put it there/)
+ assert.match(timed.main.innerHTML,/<blockquote [^>]*class="readLine fill"><input [^>]+> did you put it there/)
  assert.equal(timed.node('.countdown').textContent,'3:00')
  timed.fill('wy')
  timed.node('.answer').oninput()
@@ -366,3 +366,57 @@ assert.equal(pronunciation.db.who.line,'Do you know who I am?')
 pronunciation.setWho('question')
 assert.deepEqual(audio.slice(-2),['Who?','Do you know who I am?'])
 console.log('PASS: two-decimal scores, streaks, duplicate guard, time, focus and pronunciation')
+
+const dropStore={}
+let drop=open(dropStore)
+function tap(mode,tagName='MARK',key=''){
+ const line={dataset:{read:mode}}
+ let prevented=false
+ drop.lineEvent({type:key?'keydown':'click',target:{tagName,closest:()=>line},key,preventDefault(){prevented=true}})
+ return prevented
+}
+assert(!html.includes('class="listen"'))
+assert(drop.main.innerHTML.includes('data-read="practice"'))
+tap('practice')
+assert.equal(audio.at(-1),drop.db.why.line)
+assert(tap('practice','BLOCKQUOTE','Enter'))
+drop.other()
+let pre=audio.length
+tap('practice','INPUT')
+assert.equal(audio.length,pre)
+drop.go('Grammar')
+tap('grammar','BLOCKQUOTE')
+assert(audio.at(-1).includes('blank'))
+drop.go('Level Check')
+assert(drop.main.innerHTML.includes('Falling sentences'))
+now=realNow()
+Date.now=()=>now
+try{
+ drop.beginCheck()
+ assert(drop.main.innerHTML.includes('class="dropZone"'))
+ const deadline=drop.state.level.deadline
+ drop.fill('wh')
+ drop.node('.answer').oninput()
+ now+=9000
+ tap('level','BLOCKQUOTE')
+ assert.equal(audio.at(-1),drop.prompts.why[0]+' ... why')
+ assert.equal(drop.state.level.deadline,deadline)
+ drop.toggleFalling(false)
+ assert(!drop.main.innerHTML.includes('class="dropZone"'))
+ drop=open(dropStore)
+ drop.go('Level Check')
+ assert.equal(drop.fallingEnabled(),false)
+ drop.toggleFalling(true)
+ assert(drop.main.innerHTML.includes('--delay:-9000ms'))
+ assert.equal(drop.node('.answer').value,'wh')
+ assert.equal(drop.state.level.deadline,deadline)
+ drop.fill('why');drop.levelAnswer()
+ assert(drop.main.innerHTML.includes('fill stopped'))
+ drop.levelAnswer()
+ assert(drop.main.innerHTML.includes('--delay:-0ms'))
+ now+=180000
+ drop.tick()
+ assert(drop.state.level.expired)
+ assert(drop.main.innerHTML.includes('fill stopped'))
+}finally{Date.now=realNow}
+console.log('PASS: sentence replay, input isolation, falling mode, timing and resume')
