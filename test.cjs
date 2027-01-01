@@ -11,7 +11,7 @@ function open(store,src=html){
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){if(state.stage){$('.answer').value=ok?current():'???';next()}next()}}`)(document,{speechSynthesis:speech,tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
 }
 const store={}
@@ -54,12 +54,12 @@ assert.deepEqual([...app.unitWords.values()].map(a=>a.length),[220,200,210,210,2
 for(const unit of [...app.unitWords.keys()]){
  app.choose(unit)
  for(let i=0;app.current()&&app.unitName()===unit;i++){
-  assert(i<750)
-  assert(app.state.reviewTail||app.unitWords.get(unit).includes(app.current()))
+  assert(i<3000)
+  assert(app.state.reviewTail||app.unitWords.get(unit).includes(app.current())||app.rec(app.current()).attempted)
   if(app.state.stage===2)assert(app.main.innerHTML.includes('inlineWord'),app.current())
   app.answer()
  }
- assert.equal(app.totals(unit)[0],app.totals(unit)[1])
+ assert(app.unitWords.get(unit).every(w=>app.rec(w).done||app.rec(w).attempted))
 }
 assert(app.words.every(w=>app.rec(w).done))
 const migrated={'wordwell-dolch-1':JSON.stringify({records:{I:{done:true},little:{miss:2,due:3,streak:1}},queue:['little'],pos:0,stage:1,round:2})}
@@ -87,8 +87,8 @@ assert.equal(app.state.pos,1)
 assert.equal(app.rec('why').miss,1)
 assert.equal(app.rec('why').mastery,0)
 app.answer()
-assert.equal(app.rec('what').mastery,1)
-assert.equal(open(paused).rec('what').mastery,1)
+assert.equal(app.rec('what').mastery,.33)
+assert.equal(open(paused).rec('what').mastery,.33)
 assert.equal(app.state.pending,undefined)
 const first=open(store),later=open(store)
 later.state.round++;later.save()
@@ -154,7 +154,7 @@ u.choose(two)
 assert.equal(u.state.stage,2)
 assert.equal(u.current(),word)
 for(let i=0;i<4;i++)u.answer()
-assert.deepEqual(u.totals(two),[5,200])
+assert.deepEqual(u.totals(two),[0,200])
 assert.deepEqual(u.totals(one),[3,220])
 u.go('Progress')
 assert(u.main.innerHTML.includes('Unit progress'))
@@ -195,10 +195,10 @@ try{
  assert.equal(timed.state.stage,2)
  assert(timed.main.innerHTML.includes('Meaning'))
  assert.match(timed.main.innerHTML,/<blockquote class="fill"><input [^>]+> did you put it there/)
- assert.equal(timed.node('.countdown').textContent,'1:00')
+ assert.equal(timed.node('.countdown').textContent,'3:00')
  timed.fill('wy')
  timed.node('.answer').oninput()
- now+=59000
+ now+=179000
  timed=open(mockStore)
  assert.equal(timed.node('.countdown').textContent,'0:01')
  assert.equal(timed.node('.answer').value,'wy')
@@ -211,7 +211,7 @@ try{
  timed.tick()
  assert.equal(timed.rec('why').miss,1)
  timed.resume()
- assert.equal(timed.node('.countdown').textContent,'1:00')
+ assert.equal(timed.node('.countdown').textContent,'3:00')
  timed.fill(timed.current());timed.check()
  assert(timed.main.innerHTML.includes('✿'))
  timed.go('Progress')
@@ -226,7 +226,7 @@ try{
  assert.equal(timed.edits('booook','book').replace(/<del>.<\/del>/g,''),'book')
  timed.resume()
  timed.go('Words')
- now+=61000;timed.tick()
+ now+=181000;timed.tick()
  assert.equal(timed.state.pending,undefined)
  timed.go('Practice')
  assert.equal(timed.state.pending,false)
@@ -234,7 +234,7 @@ try{
 const savedV3={app:'wordwell',version:3,round:7,unit:one,stage:1,queue:['why'],pos:0,pending:false,records:{why:{miss:1,spelling:0}},sessions:{[two]:{ids:['apple'],pos:0,stage:1,spelled:[],failed:[],pending:true}}}
 const oldStore={[key]:JSON.stringify(savedV3)}
 const upgraded=open(oldStore)
-assert.equal(oldStore[key+'.before-v4'],JSON.stringify(savedV3))
+assert.equal(oldStore[key+'.before-v5'],JSON.stringify(savedV3))
 assert.equal(upgraded.state.stage,2)
 assert.equal(upgraded.state.pending,undefined)
 assert.equal(upgraded.rec('why').miss,1)
@@ -249,7 +249,7 @@ for(let i=0;i<4;i++)roll.answer()
 assert.equal(roll.unitName(),two)
 assert(roll.state.queue.includes('why'))
 assert.equal(new Set(roll.state.queue).size,5)
-assert.equal(roll.totals(one)[0],219)
+assert.equal(roll.totals(one)[0],215)
 assert(roll.state.queue.filter(w=>roll.unitWords.get(two).includes(w)).length===4)
 console.log('PASS: countdown, inline corrections, encouragement, migration and cross-unit review')
 
@@ -314,3 +314,55 @@ assert.deepEqual(partial.state.queue,tail)
 assert.equal(partial.state.stage,2)
 assert.equal(partial.state.recent.length,0)
 console.log('PASS: speech settings, 20-word review, reload, unit switching and mid-round return')
+
+const scores=open({})
+assert.equal(scores.displayScore('sundial'),'0.00')
+let r={mastery:0,streak:0}
+for(const [ok,expected] of [[true,.33],[true,.67],[false,.23],[true,.49],[true,.75],[true,1],[false,.35]]){
+ scores.grade(r,ok)
+ assert.equal(r.mastery,expected)
+ assert.equal(r.done,expected===1)
+}
+scores.go('Words')
+scores.sortBy('high');scores.list('')
+assert(scores.node('.list').innerHTML.indexOf('1.00')<scores.node('.list').innerHTML.indexOf('0.00'))
+scores.sortBy('low');scores.list('')
+assert(scores.node('.list').innerHTML.indexOf('0.00')<scores.node('.list').innerHTML.indexOf('1.00'))
+assert.throws(()=>open({},html.replace('a|eɪ|one|','The|eɪ|one|')),/Duplicate spelling/)
+const timeData={}
+let studying=open(timeData)
+now=realNow()
+Date.now=()=>now
+try{
+ studying.studyEvent()
+ studying.other()
+ for(let i=0;i<5;i++){
+  now+=10000;studying.studyEvent();studying.answer()
+ }
+ studying.go('Progress')
+ assert.equal(studying.rollup(1).active,50000)
+ assert.equal(studying.rollup(1).answers,5)
+ assert.equal(studying.rollup(1).focus,100)
+ now+=600000;studying.trackTime()
+ assert.equal(studying.rollup(1).active,50000)
+ studying.go('Practice');studying.studyEvent()
+ now+=240000;studying.pauseStudy()
+ assert.equal(studying.rollup(1).active,110000)
+ assert.equal(studying.rollup(1).visible,230000)
+ assert.equal(studying.rollup(1).focus,63)
+ studying=open(timeData)
+ assert.equal(studying.rollup(7).active,110000)
+ now+=8*86400000
+ assert.equal(studying.rollup(7).active,0)
+ assert.equal(studying.rollup(0).active,110000)
+}finally{Date.now=realNow}
+const voicePrefs={}
+const pronunciation=open(voicePrefs)
+pronunciation.setWho('hoo')
+assert.deepEqual(audio.slice(-2),['hoo','Do you know hoo I am?'])
+assert.equal(pronunciation.spokenText('Who knows whose whole book this is?'),'hoo knows whose whole book this is?')
+assert.equal(open(voicePrefs).spokenText('who'),'hoo')
+assert.equal(pronunciation.db.who.line,'Do you know who I am?')
+pronunciation.setWho('question')
+assert.deepEqual(audio.slice(-2),['Who?','Do you know who I am?'])
+console.log('PASS: two-decimal scores, streaks, duplicate guard, time, focus and pronunciation')

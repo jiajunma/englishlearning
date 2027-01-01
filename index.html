@@ -86,6 +86,17 @@ blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
 .encourage input{appearance:none;width:50px;height:29px;background:#727c89;border-radius:20px;cursor:pointer}
 .encourage input:checked{background:#285491}.encourage input:before{content:"";display:block;width:21px;height:21px;margin:4px;background:white;border-radius:50%}
 .encourage input:checked:before{margin-left:25px}
+.wordTable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}
+.wordTable caption{text-align:left;color:var(--muted);font-size:15px;margin:10px 0}
+.wordTable th,.wordTable td{padding:10px 4px;border-bottom:1px solid var(--line)}
+.wordTable th{font-size:15px}.wordTable td{font-size:16px}.wordTable th:nth-child(n+3),.wordTable td:nth-child(n+3){text-align:right;white-space:nowrap}
+.wordTable button{display:block;min-height:32px;color:var(--green);font-size:21px;text-align:left;overflow-wrap:anywhere}
+.wordTools{display:flex;gap:12px}.wordTools select{font:inherit;color:var(--green);background:#fffefa;border:1px solid var(--line);border-radius:5px;padding:8px}
+@media(max-width:550px){.wordTools{flex-direction:column}.wordTable td,.wordTable th,.wordTable small{font-size:13px}.wordTable button{font-size:16px}.wordTable td:first-child{max-width:31vw;overflow-wrap:anywhere}}
+.study{padding:10px 0 0}.study table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.study td,.study th{border-bottom:1px solid var(--line);padding:10px 2px;text-align:right}
+.study th:first-child{text-align:left}.study details,.study p{font-size:15px;color:var(--muted);margin:12px 0}.study summary{cursor:pointer}
+@media(max-width:550px){.study table{font-size:14px}}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -1384,10 +1395,13 @@ swimming|ˈswɪmɪŋ|moving through water using your body|You’ve been swimming
 const $=s=>document.querySelector(s),main=$('main'),db=Object.create(null)
 const key='wordwell.progress', legacy='wordwell-dolch-1'
 const norm=x=>x.trim().toLowerCase().replaceAll('’',"'")
-const byId=new Map()
+const byId=new Map(),spellings=new Set()
+const canonical=x=>norm(x.normalize('NFKC')).replace(/\s+/g,' ').replaceAll('‘',"'")
 for(const row of $('#words').textContent.trim().split('\n')){
  // Optional fifth column is the permanent ID. Keep the original ID when editing spelling.
  const [word,ipa,meaning,line,id=norm(word)]=row.split('|')
+ if(spellings.has(canonical(word)))throw Error('Duplicate spelling: '+word)
+ spellings.add(canonical(word))
  if(byId.has(id)||db[word])throw Error('Duplicate word ID: '+id)
  db[word]={id,ipa,meaning,line};byId.set(id,word)
 }
@@ -1410,22 +1424,26 @@ const unitName=()=>unitWords.has(state.unit)?state.unit:unit1
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
 let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:null},page='Practice',filter='All',preview='',checked=false
 let writable=true,baseline=null
-const rec=w=>state.records[db[w].id]||{},status=w=>rec(w).done?'Mastered':rec(w).miss?'Review':rec(w).seen?'Learning':'New'
-// An unattempted dimension contributes no evidence. Only retire after both tasks.
-function score(r){
- if(r.spelling===undefined&&r.context===undefined)return null
- return Math.round(10000*(.7*(r.spelling??0)+.3*(r.context??0)))/10000
-}
-function displayScore(w){return score(rec(w))?.toFixed(2)??'Not tested'}
-function updateSkill(r,field,ok){
- const prev=r[field]??0
- r[field]=ok?(!r.miss?1:prev+.6*(1-prev)):prev*.35
- r.mastery=score(r)
+const LIMIT=180000
+const unseen=Object.freeze({mastery:0,streak:0})
+const rec=w=>state.records[db[w].id]??unseen
+const status=w=>rec(w).done?'Mastered':rec(w).miss?'Review':rec(w).seen?'Learning':'New'
+const score=r=>r.done?1:(r.mastery??0)
+const displayScore=w=>score(rec(w)).toFixed(2)
+function grade(r,ok){
+ // Work in hundredths. Close an equal share of the remaining gap on each success.
+ const previous=Math.round(score(r)*100)
+ const streak=ok?Math.min(3,(r.streak||0)+1):0
+ const points=ok?previous+Math.round((100-previous)/(4-streak)):Math.round(previous*35/100)
+ r.streak=streak
+ r.done=streak===3
+ r.mastery=r.done?1:Math.min(99,points)/100
+ r.attempted=true
 }
 function decode(raw){
  const data=JSON.parse(raw)
  const old=data.version===undefined
- if(!old&&(![2,3,4].includes(data.version)||data.app!=='wordwell'))throw Error('Unsupported version')
+ if(!old&&(![2,3,4,5].includes(data.version)||data.app!=='wordwell'))throw Error('Unsupported version')
  const valid=n=>Number.isSafeInteger(n)&&n>=0
  if(!data.records||typeof data.records!=='object'||Array.isArray(data.records)||!Array.isArray(data.queue)||
     ![0,1,2].includes(data.stage)||!valid(data.round)||!valid(data.pos)||data.pos>=Math.max(1,data.queue.length)||
@@ -1434,6 +1452,13 @@ function decode(raw){
    const a=data.assessment
    if(!a||![a.total,a.correct,a.confirmed].every(valid)||a.correct>a.total||a.confirmed>a.correct||
      (data.test==='spell'&&data.stage!==1)||(data.test==='fill'&&data.stage!==2))throw Error('Invalid assessment')
+ }
+ if(data.days!==undefined){
+   if(!data.days||typeof data.days!=='object'||Array.isArray(data.days))throw Error('Invalid study days')
+   for(const [date,d] of Object.entries(data.days)){
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!d||!['active','visible','answers','timeouts','responseMs','pace'].every(k=>Number.isFinite(d[k])&&d[k]>=0)||
+        d.active>d.visible||d.pace>d.answers||d.timeouts>d.answers)throw Error('Invalid study day')
+   }
  }
  if(data.sessions!==undefined){
    if(!data.sessions||typeof data.sessions!=='object'||Array.isArray(data.sessions))throw Error('Invalid sessions')
@@ -1460,7 +1485,10 @@ function decode(raw){
      else if(r.miss)r.spelling=0
      if(r.spelled===data.round)r.spelling=r.miss?.6:1
    }
-   r.mastery=score(r)
+   if(r.mastery!=null&&(!Number.isFinite(r.mastery)||r.mastery<0||r.mastery>1))throw Error('Invalid score')
+   const previous=r.mastery??(.7*(r.spelling??0)+.3*(r.context??0))
+   r.mastery=r.done?1:Math.min(.99,Math.round((previous+Number.EPSILON)*100)/100)
+   r.streak=r.done?3:Math.min(2,r.streak||0)
    records[old?norm(id):id]=r
  }
  const queue=data.queue.map(id=>byId.get(old?norm(id):id))
@@ -1507,18 +1535,20 @@ function decode(raw){
  for(const owner of [result,result.grammar,result.level,...Object.values(result.sessions||{})]){
    if(!owner)continue
    if(typeof owner.typed!=='string'||owner.typed.length>40)delete owner.typed
-   if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+60000)delete owner.deadline
+   if(Number.isSafeInteger(owner.deadline)&&data.version!==5&&owner.deadline>Date.now())owner.deadline+=LIMIT-60000
+   if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+LIMIT)delete owner.deadline
    if(typeof owner.expired!=='boolean')delete owner.expired
  }
- if(data.version!==4&&result.stage===2&&result.pending!==undefined&&result.queue[result.pos]){
+ if((old||data.version<4)&&result.stage===2&&result.pending!==undefined&&result.queue[result.pos]){
    // Old Complete saved its mark before the learner clicked Continue.
    const r=result.records[db[result.queue[result.pos]].id]
-   if(r&&result.pending&&r.spelled===result.round&&r.failed!==result.round)r.done=score(r)>=.84&&r.spelling>=.8&&r.context>=.8
+   if(r&&result.pending&&r.spelled===result.round&&r.failed!==result.round&&r.mastery>=.84&&r.spelling>=.8&&r.context>=.8)
+     Object.assign(r,{done:true,mastery:1,streak:3})
  }
  return result
 }
 function encode(data=state){
- return JSON.stringify({...data,app:'wordwell',version:4,queue:data.queue.map(w=>db[w].id)})
+ return JSON.stringify({...data,app:'wordwell',version:5,queue:data.queue.map(w=>db[w].id)})
 }
 function warn(msg){$('#storage').textContent=msg}
 function save(){
@@ -1535,14 +1565,15 @@ try{
  const raw=baseline??localStorage.getItem(legacy)
  if(raw!==null){
    state=decode(raw)
-   if(JSON.parse(raw).version!==4){
-     localStorage.setItem(key+'.before-v4',raw)
+   if(JSON.parse(raw).version!==5){
+     localStorage.setItem(key+'.before-v5',raw)
      save()
    }
  }
- else for(const id of ['i','a','the'])state.records[id]={done:true,spelling:1,context:1,mastery:1,provided:true}
+ else for(const id of ['i','a','the'])state.records[id]={done:true,spelling:1,context:1,mastery:1,streak:3,provided:true}
 }catch{writable=false;warn('Saved progress could not be read. It has been left untouched. Changes here are temporary.')}
 function backup(){
+ trackTime()
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([encode()],{type:'application/json'}))
  a.download='wordwell-'+new Date().toISOString().slice(0,10)+'.json'
@@ -1554,6 +1585,7 @@ async function restore(file){
    const incoming=decode(await file.text())
    if(!confirm('Replace your current progress with this backup?'))return
    if(baseline)localStorage.setItem(key+'.before-restore',baseline)
+   pauseStudy()
    const previous=state;state=incoming
    if(!save()){state=previous;return}
    go('Practice')
@@ -1586,16 +1618,98 @@ function remember(owner){
  owner.typed=$('.answer').value.slice(0,40)
  save()
 }
+// Count only foreground study time after an interaction. Store daily totals, not events.
+const emptyDay=()=>({active:0,visible:0,answers:0,timeouts:0,responseMs:0,pace:0})
+function dayKey(ms){
+ const d=new Date(ms)
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+function dayAt(ms){
+ state.days??={}
+ return state.days[dayKey(ms)]??=emptyDay()
+}
+let lastActivity=null,lastTick=0
+function trackTime(now=Date.now()){
+ if(lastActivity===null)return false
+ const until=Math.min(now,lastActivity+LIMIT)
+ let changed=false
+ while(lastTick<until){
+   const tomorrow=new Date(lastTick)
+   tomorrow.setHours(24,0,0,0)
+   const end=Math.min(until,tomorrow.getTime())
+   const day=dayAt(lastTick)
+   day.visible+=end-lastTick
+   day.active+=Math.max(0,Math.min(lastActivity+60000,end)-lastTick)
+   lastTick=end;changed=true
+ }
+ if(now>=lastActivity+LIMIT||now<lastTick)lastActivity=null
+ return changed
+}
+function pauseStudy(){
+ const changed=trackTime()
+ lastActivity=null
+ if(changed)save()
+}
+function studyEvent(){
+ if(document.hidden||page==='Progress'||document.hasFocus?.()===false)return
+ const now=Date.now()
+ trackTime(now)
+ lastActivity=lastTick=now
+}
+function recordResponse(owner){
+ const now=Date.now()
+ trackTime(now)
+ const elapsed=Math.min(LIMIT,Math.max(0,now-(owner.deadline-LIMIT)))
+ const d=dayAt(now)
+ d.answers++
+ d.responseMs+=elapsed
+ if(owner.expired)d.timeouts++
+ // No bonus for racing. Give a full minute to think before gradually reducing the timing component.
+ d.pace+=owner.expired?0:Math.min(1,(LIMIT-elapsed)/(LIMIT-60000))
+}
+function rollup(days){
+ const total=emptyDay()
+ const from=new Date(Date.now())
+ from.setDate(from.getDate()-(days-1))
+ const first=days?dayKey(from):'',today=dayKey(Date.now())
+ for(const [date,d] of Object.entries(state.days??{})){
+   if(date<first||date>today)continue
+   for(const k of Object.keys(total))total[k]+=d[k]
+ }
+ total.focus=total.answers>=5&&total.visible>=30000?
+   Math.round(100*(.7*total.active/total.visible+.3*total.pace/total.answers)):null
+ return total
+}
+function duration(ms){
+ const seconds=Math.floor(ms/1000)
+ const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60
+ return h?h+'h '+m+'m':m+'m '+seconds%60+'s'
+}
+function studyReport(){
+ const rows=[[1,'Today'],[7,'Last 7 days'],[0,'All time']].map(([n,name])=>{
+   const r=rollup(n)
+   return '<tr><th>'+name+'</th><td>'+duration(r.active)+'</td><td>'+r.answers+'</td><td>'+(r.focus===null?'—':r.focus+'%')+'</td></tr>'
+ }).join('')
+ const week=rollup(7)
+ return '<section class="study"><h2>Study time</h2><table><thead><tr><th>Period</th><th>Active</th><th>Answers</th><th>Focus*</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ (week.answers?'<p>Last 7 days · '+(week.responseMs/week.answers/1000).toFixed(1)+'s per answer · '+week.timeouts+' timed out</p>':'')+
+ '<details><summary>* How focus is estimated</summary><p>This is a rough activity estimate. It cannot measure attention. It appears after 5 answers and 30 seconds of study.</p><p>70% comes from active time while studying on screen. Time starts with an interaction, pauses after 60 seconds of inactivity and stops when you leave. A break counts against the estimate for at most 2 more minutes.</p><p>30% comes from response time. The first minute gets full credit, then credit falls to zero at 3 minutes. A timeout earns zero. Accuracy does not affect focus.</p></details></section>'
+}
+for(const type of ['pointerdown','keydown','input','scroll'])document.addEventListener(type,studyEvent,{passive:true})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStudy()})
+window.addEventListener?.('blur',pauseStudy)
+window.addEventListener?.('pagehide',pauseStudy)
+window.setInterval(()=>{if(trackTime())save()},10000)
 function clock(owner,onTimeout){
  if(owner.pending!==undefined){$('.primary').focus({preventScroll:true});return}
  const input=$('.answer')
  input.value=owner.typed||''
  input.oninput=()=>remember(owner)
  input.focus()
- if(!owner.deadline){owner.deadline=Date.now()+60000;save()}
+ if(!owner.deadline){owner.deadline=Date.now()+LIMIT;save()}
  function tick(){
    const seconds=Math.max(0,Math.ceil((owner.deadline-Date.now())/1000))
-   $('.countdown').textContent=seconds===60?'1:00':'0:'+String(seconds).padStart(2,'0')
+   $('.countdown').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
    if(!seconds){
      stopClock()
      onTimeout(false)
@@ -1610,6 +1724,7 @@ function submitEntry(owner,skip){
  if(!skip&&!expired&&!value){$('.answer').focus();return null}
  stopClock()
  owner.expired=expired
+ recordResponse(owner)
  owner.typed=value.slice(0,40)
  delete owner.deadline
  return skip?'':owner.typed
@@ -1661,7 +1776,7 @@ function promptTitle(owner,label){
  if(owner.pending!==undefined&&state.encouragement!==false){
    text=(owner.pending?'<span class="flower" aria-hidden="true">✿</span> ':'')+encouragement(owner)
  }
- return '<div class="row"><span class="label">'+text+'</span>'+(owner.pending===undefined?'<span class="countdown" role="timer">1:00</span>':'')+'</div>'
+ return '<div class="row"><span class="label">'+text+'</span>'+(owner.pending===undefined?'<span class="countdown" role="timer">3:00</span>':'')+'</div>'
 }
 function meaning(w){
  const gloss=db[w].meaning.replaceAll('’',"'").replace(new RegExp('\\b'+w+'\\b','gi'),'…')
@@ -1787,7 +1902,7 @@ function choose(name){
      state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
      if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,newWord:last.newWord,typed:last.typed,deadline:last.deadline,expired:last.expired})
      for(const id of ids){
-       const r=state.records[id]??={}
+       const r=state.records[id]??={...unseen}
        if(last.spelled.includes(id))r.spelled=state.round
        if(last.failed.includes(id))r.failed=state.round
      }
@@ -1807,7 +1922,7 @@ function reviewPool(){
 function drawReview(pool,count){
  const selected=[]
  while(pool.length&&selected.length<count){
-   const weights=pool.map(w=>(1.1-(score(rec(w))??0))*(1+Math.min(8,Math.max(0,state.round-(rec(w).due??0)))/3))
+   const weights=pool.map(w=>(1.1-score(rec(w)))*(1+Math.min(8,Math.max(0,state.round-(rec(w).due??0)))/3))
    let ticket=Math.random()*weights.reduce((x,y)=>x+y,0)
    let i=0
    while(i<pool.length-1&&(ticket-=weights[i])>=0)i++
@@ -1821,11 +1936,12 @@ function start(){
  const priority=reading?[...new Set(['question','upset','mystery','author','rescue','purpose','healthy','vase','adventure','bridge','reader','rare','gentle','customer','animals','opinion','disagree','escape','creature','owl',...order])]:order
  const fresh=priority.filter(w=>allowed.has(w)&&!attempted(w))
  const pool=reviewPool()
- const due=pool.filter(w=>(rec(w).due??0)<=state.round)
+ const waiting=new Set(state.recent||[])
+ const due=pool.filter(w=>(rec(w).due??0)<=state.round&&(rec(w).miss||!waiting.has(db[w].id)))
  const need=new Map()
  for(const w of pool){
    const f=family.get(w)
-   if(f)need.set(f,(need.get(f)||0)+1-(score(rec(w))??0))
+   if(f)need.set(f,(need.get(f)||0)+1-score(rec(w)))
  }
  const rank=new Map(priority.map((w,i)=>[w,i-Math.min(3,need.get(family.get(w))||0)*8]))
  fresh.sort((a,b)=>rank.get(a)-rank.get(b))
@@ -1837,7 +1953,10 @@ function start(){
    if(queue.includes(w)||(f&&n>=cap))continue
    queue.push(w);counts.set(f,n+1)
  }
- const reviews=drawReview(fresh.length?due:pool,fresh.length?quota:5)
+ const candidates=fresh.length?due:pool
+ const urgent=candidates.filter(w=>rec(w).miss&&!rec(w).streak)
+ const reviews=drawReview(urgent,1)
+ reviews.push(...drawReview(candidates.filter(w=>!reviews.includes(w)),(fresh.length?quota:5)-reviews.length))
  for(const w of reviews)queue.splice(Math.floor(Math.random()*(queue.length+1)),0,w)
  state.queue=queue;state.stage=state.pos=0
 }
@@ -1889,13 +2008,19 @@ function speak(line=false){
  speechSynthesis.cancel()
  readAloud(line?sentence(w):w==='a'?'A':w==='read'?'reed':w,line)
 }
-function readAloud(text,line=false,mood=null,append=false){
+// Only adjust text passed to synthesis. Never change the book excerpt or expected answer.
+function spokenText(text,mode=state.whoMode){
+ if(mode==='hoo')return text.replace(/\bwho\b/gi,'hoo')
+ if(mode==='question'&&/^who$/i.test(text))return 'Who?'
+ return text
+}
+function readAloud(text,line=false,mood=null,append=false,mode=state.whoMode){
  if(!window.speechSynthesis){$('#notice').textContent='Audio unavailable.';return}
  if(!append)speechSynthesis.cancel()
- const u=new SpeechSynthesisUtterance(text)
+ const u=new SpeechSynthesisUtterance(spokenText(text,mode))
  const voice=voices().find(v=>v.voiceURI===state.voice)
  if(voice)u.voice=voice
- u.lang=voice?.lang||'en-GB';u.rate=state.rate??(line?.85:.78)
+ u.lang=voice?.lang?.replace('_','-')||'en-GB';u.rate=state.rate??(line?.85:.78)
  if(mood){
    const upbeat=mood==='praise'
    u.pitch=upbeat?(text==='Congratulations!'?1.32:1.22):1.06
@@ -2004,7 +2129,19 @@ function hearGrammar(append=false){
  const line=state.grammar.pending!==undefined?q[3]:q[3].replace(new RegExp('\\b'+q[2]+'\\b','i'),' blank ')
  readAloud(line,true,null,append)
 }
-let browseUnit='',readingFilter=''
+let browseUnit='',readingFilter='',wordOrder='abc',queryText=''
+function wordTools(){
+ return '<div class="wordTools"><input class="entry" id="lookup" placeholder="Search words" aria-label="Search words" oninput="window.list(this.value)"><select id="sortWords" aria-label="Sort words" onchange="wordOrder=this.value;list(queryText)">'+[['abc','A to Z'],['low','Lowest mastery first'],['high','Highest mastery first']].map(([key,label])=>'<option value="'+key+'" '+(wordOrder===key?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="list"></div>'
+}
+function compareWords(a,b){
+ const diff=score(rec(a))-score(rec(b))
+ return (wordOrder==='low'?diff:wordOrder==='high'?-diff:0)||a.localeCompare(b,'en')
+}
+function wordRow(w){
+ const r=rec(w)
+ return '<tr><td><button data-word="'+w+'" onclick="preview=this.dataset.word;render()">'+w+'</button><small>/'+db[w].ipa+'/</small></td><td>'+status(w)+(page==='Mistakes'?'<br>'+r.miss+' missed':'')+'</td><td>'+r.streak+' / 3</td><td><b>'+displayScore(w)+'</b></td></tr>'
+}
+
 const readingNotes=[["wind chill", "how much colder the wind makes you feel"], ["overpass", "a bridge that takes one road over another"], ["spell", "magic that changes something"], ["stomp", "put your foot down hard and noisily"], ["digestive system", "the parts of your body that break down food"], ["huff and puff", "breathe or blow hard"], ["identical twins", "twins who look almost exactly alike"], ["fresh water", "water with very little salt in it"], ["the blues", "a feeling of sadness"], ["passed away", "a gentle way to say someone died"], ["full moon", "the moon when it looks like a complete circle"], ["run", "be in charge of something"], ["thrift store", "a shop that sells used things"], ["store", "keep something to use later"], ["padre", "the Spanish word for father"]]
 function notes(){
  if((browseUnit||unitName())!==courses[5]||page!=='Words')return ''
@@ -2020,7 +2157,7 @@ function browseMenu(){
  return '<div class="units"><label for="browse">Unit</label><select id="browse" onchange="browseUnit=this.value;readingFilter=String();render()">'+[...courses,'All units'].map(u=>'<option '+(u===active?'selected ':'')+'value="'+u+'">'+u+' · '+(unitWords.get(u)||words).length+'</option>').join('')+'</select></div>'
 }
 function voices(){
- return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>/^en[-_]/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'))
+ return (window.speechSynthesis?.getVoices?.()||[]).filter(v=>/^en(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'))
 }
 function loadVoices(){
  const field=$('#voices')
@@ -2029,6 +2166,7 @@ function loadVoices(){
  for(const v of voices())field.add(new Option(v.name+' · '+v.lang,v.voiceURI))
  field.value=state.voice||''
  if(field.selectedIndex<0)field.selectedIndex=0
+ $('#voiceCount').textContent=voices().length?voices().length+' English voices available.':'No named English voices found. Using the browser default.'
 }
 window.speechSynthesis?.addEventListener?.('voiceschanged',loadVoices)
 function setEncouragement(value){state.encouragement=value;save()}
@@ -2038,24 +2176,32 @@ function encouragementSetting(){
 function audioSettings(){
  return '<div class="units"><label for="voices">Voice</label><select id="voices" onchange="state.voice=this.value;save();previewVoice()"></select><button onclick="previewVoice()">Listen</button></div><div class="units"><label for="speed">Speed</label><select id="speed" onchange="state.rate=Number(this.value);save();previewVoice()">'+[[.65,'Slow'],[.8,'Gentle'],[1,'Normal']].map(([r,t])=>'<option value="'+r+'" '+(r===(state.rate??.8)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'
 }
-function previewVoice(){readAloud('Which do you like best?',true)}
+function pronunciationSettings(){
+ const modes=[['normal','Original'],['question','Question tone'],['hoo','Sound hint (hoo)']]
+ return '<small id="voiceCount"></small><div class="units"><label for="whoMode">who /huː/</label><select id="whoMode" onchange="setWho(this.value)">'+modes.map(([id,label])=>'<option value="'+id+'" '+(state.whoMode===id?'selected':'')+'>'+label+'</option>').join('')+'</select><button onclick="previewVoice()">Listen</button></div>'
+}
+function setWho(mode){state.whoMode=mode;save();previewVoice()}
+function previewVoice(){
+ readAloud('who')
+ readAloud(db.who.line,true,null,true)
+}
 function render(play=false){
  stopClock()
  window.speechSynthesis?.cancel();$('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
  $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
- if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
+ if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · Mastery '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
- main.innerHTML='<h2>Progress</h2>'+encouragementSetting()+audioSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
+ main.innerHTML='<h2>Progress</h2>'+encouragementSetting()+audioSettings()+pronunciationSettings()+studyReport()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Three correct answers in a row earn 1.00. A miss resets the streak and keeps 35% of the score.</p><p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
  if(page!=='Practice'){
- main.innerHTML=browseMenu()+readingMenu()+'<h2>'+page+'</h2>'+notes()+'<div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
+ main.innerHTML=browseMenu()+readingMenu()+'<h2>'+page+'</h2>'+notes()+'<div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div>'+wordTools();$('#lookup').value=queryText;list(queryText);return}
  if(!state.queue.length)start()
  const w=current(),s=state.stage
  if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
- state.records[db[w].id]??={};state.records[db[w].id].seen=true;save()
+ state.records[db[w].id]??={...unseen};state.records[db[w].id].seen=true;save()
  const review=courseOf(w)!==unitName()||(attempted(w)&&state.pending===undefined)
  const task=s?promptTitle(state,'Fill in the blank')+meaning(w)+'<blockquote class="fill">'+inlineText(sentence(w),w,state)+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>':'<div class="label">Word &amp; meaning</div>'+card(w)
  const actions=s?controls(state,'practiceAnswer'):'<div class="actions"><button class="secondary" onclick="other()">Go to blanks</button><button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
@@ -2065,8 +2211,9 @@ function render(play=false){
  if(s)clock(state,check)
  if(!checked&&(play||s))speak(s===2)
 }
-function go(p){if(p!==page){browseUnit='';readingFilter=''}page=p;preview='';checked=false;filter='All';render(p==='Level Check')}
+function go(p){if(p==='Progress')pauseStudy();if(p!==page){browseUnit='';readingFilter='';queryText='';filter='All'}page=p;preview='';checked=false;render(p==='Level Check')}
 function list(q){
+ queryText=q
  const panel=$('.notes')
  if(page==='Words'&&(browseUnit||unitName())===courses[5]&&panel?.querySelectorAll){
    const query=norm(q)
@@ -2075,15 +2222,15 @@ function list(q){
    if(query)panel.open=true
    panel.querySelectorAll('button').forEach((button,i)=>button.hidden=!matches[i])
  }
- const a=(unitWords.get(browseUnit||unitName())||words).filter(w=>!readingFilter||readingFilter==='All topics'||readingTopics[w]===readingFilter).filter(w=>(page==='Mistakes'?rec(w).miss:filter==='All'||status(w)===filter)&&w.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.localeCompare(b))
- $('.list').innerHTML=a.map(w=>'<button class="item" data-word="'+w+'" onclick="preview=this.dataset.word;render()">'+w+'<small>/'+db[w].ipa+'/</small><small>'+(page==='Mistakes'?rec(w).miss+' missed · ':'')+status(w)+'</small></button>').join('')||(page==='Words'&&(browseUnit||unitName())===courses[5]&&readingNotes.some(([term])=>term.includes(norm(q)))?'':'No words here yet.')
+ const a=(unitWords.get(browseUnit||unitName())||words).filter(w=>!readingFilter||readingFilter==='All topics'||readingTopics[w]===readingFilter).filter(w=>(page==='Mistakes'?rec(w).miss:filter==='All'||status(w)===filter)&&canonical(w).includes(canonical(q))).sort(compareWords)
+ $('.list').innerHTML=(a.length?'<table class="wordTable"><caption>'+a.length+' words</caption><thead><tr><th>Word</th><th>Status</th><th>Streak</th><th>Mastery</th></tr></thead><tbody>'+a.map(wordRow).join('')+'</tbody></table>':'')||(page==='Words'&&(browseUnit||unitName())===courses[5]&&readingNotes.some(([term])=>term.includes(norm(q)))?'':'No words here yet.')
 }
 function add(){
  const w=preview
  if(courseOf(w)!==unitName())choose(courseOf(w))
  if(state.reviewTail){go('Practice');return}
  delete state.pending;delete state.newWord;clearEntry(state)
- state.records[db[w].id]={...rec(w),done:false,streak:0}
+ state.records[db[w].id]={...rec(w)}
  state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
  state.stage=state.pos=0;go('Practice');speak()
 }
@@ -2101,12 +2248,7 @@ function check(show=false){
  if(written===null)return
  const ok=!show&&!!written&&(written===norm(w)||written===variants[w])
  state.newWord=!state.reviewTail&&!attempted(w)
- // One unaided completion now supplies both spelling and contextual evidence.
- updateSkill(r,'spelling',ok)
- updateSkill(r,'context',ok)
- r.attempted=true
- r.streak=ok?(r.streak||0)+1:0
- r.done=ok&&r.mastery>=.84&&r.spelling>=.8&&r.context>=.8
+ grade(r,ok)
  if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
  r.due=state.round+(ok?2:1)
  state.pending=ok
