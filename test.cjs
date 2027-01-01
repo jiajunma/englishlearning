@@ -710,6 +710,58 @@ try{
  letters=open(gameSave);letters.go('Word Game')
  assert.equal(letters.state.dropGame.missed,0)
  checkSpacing()
+ const normalBoard=JSON.stringify(letters.state.dropGame.blocks)
+ letters.changeSpeed('Super Easy')
+ assert.equal(letters.state.dropGame.target,10)
+ assert.equal(active().length,1)
+ assert(!letters.node('#wordLives').innerHTML.includes('role="meter"'))
+ stepGame(14950)
+ assert.equal(active().length,1)
+ assert(!active()[0].parked)
+ stepGame(50)
+ assert.equal(active()[0].row,3)
+ assert.equal(active()[0].parked,true)
+ assert.equal(letters.state.dropGame.missed,0)
+ stepGame(1000)
+ assert.equal(active().length,2)
+ assert.equal(active().filter(b=>!b.parked).length,1)
+ const firstParked=active()[0].id
+ stepGame(4500)
+ const easyBoard=JSON.stringify(active())
+ letters.changeSpeed('Hard')
+ assert.equal(JSON.stringify(active()),normalBoard)
+ letters.changeSpeed('Super Easy')
+ assert.equal(JSON.stringify(active()),easyBoard)
+ letters=open(gameSave);letters.go('Word Game')
+ assert.equal(letters.dropSpeed(),'Super Easy')
+ assert.equal(JSON.stringify(active()),easyBoard)
+ letters.narrow(true)
+ for(let n=0;n<120;n++){
+   stepGame(1000)
+   assert(active().filter(b=>!b.parked).length<=1)
+   const floor=[4,4]
+   for(const b of active()){
+     assert(floor[b.lane]-b.row>=.99999)
+     floor[b.lane]=b.row
+   }
+ }
+ assert.equal(active().length,6)
+ assert(active().every(b=>b.parked))
+ assert.equal(active()[0].id,firstParked)
+ assert.equal(letters.state.dropGame.missed,0)
+ const wrongKey=[...'abcdefghijklmnopqrstuvwxyz'].find(c=>!active().some(b=>answerBlock(b)===c))
+ letters.hitLetter(wrongKey)
+ assert.equal(active().length,6)
+ for(let n=0;n<10;n++){
+   clearOne()
+   stepGame(17500)
+ }
+ assert(letters.main.innerHTML.includes('All 10 words cleared!'))
+ assert.equal(letters.state.dropGame.missed,0)
+ letters.wordGame(true)
+ assert.equal(active().length,1)
+ assert.equal(letters.state.dropGame.used.length,1)
+ console.log('PASS: Super Easy single falling block, persistent stack, no lives, format switches, resume and 10 clears')
  letters.go('Practice')
  assert(!letters.main.innerHTML.includes('id="board"'))
 }finally{Date.now=realNow}
