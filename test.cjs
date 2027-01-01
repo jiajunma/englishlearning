@@ -11,7 +11,7 @@ function open(store,src=html){
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {eligibleWords,wordGame,letterChoices,tryLetter,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
@@ -550,3 +550,58 @@ try{
  assert.equal(auto.state.level.index,1)
 }finally{Date.now=realNow}
 console.log('PASS: five-second countdown, retry wait, early Next and page changes')
+
+const gameSave={}
+let letters=open(gameSave)
+assert(letters.node('nav').innerHTML.includes('Word Game'))
+letters.go('Word Game')
+assert.equal(letters.eligibleWords().length,0)
+assert(letters.main.innerHTML.includes('Go to practice'))
+function available(w,mastery){
+ letters.state.records[letters.db[w].id]={mastery,seen:true,streak:mastery===1?3:1,attempted:true,done:mastery===1}
+}
+available('why',0)
+available('who',1)
+available("don't",.01)
+available('Santa Claus',.99)
+available('laugh',.33)
+available('mystery',.67)
+assert.deepEqual(letters.eligibleWords().sort(),["don't",'Santa Claus','laugh','mystery'].sort())
+letters.wordGame()
+const practiceBefore=JSON.stringify(letters.state.records)
+const queueBefore=letters.state.queue.slice()
+const items=letters.state.letterRound
+assert.equal(new Set(items.map(x=>x.id)).size,4)
+assert.equal((letters.main.innerHTML.match(/maxlength="1"/g)||[]).length,4)
+for(const w of letters.words){
+ const gaps=letters.letterChoices(w)
+ assert(gaps.length>0)
+ assert(gaps.every(i=>/^[a-z]$/i.test(w[i])))
+}
+function keyFor(i,ok=true){
+ const {id,gap}=letters.state.letterRound[i]
+ const expected=id[gap].toUpperCase()
+ letters.tryLetter(i,{value:ok?expected:expected==='Z'?'Y':'Z'},{})
+}
+letters.tryLetter(0,{value:'9'},{})
+assert.equal(items[0].tries,0)
+keyFor(0,false);keyFor(0,false)
+assert.equal(items[0].tries,2)
+letters=open(gameSave);letters.go('Word Game')
+assert.deepEqual(letters.state.letterRound,items)
+keyFor(0,false)
+assert.equal(letters.state.letterRound[0].ok,false)
+for(let i=1;i<4;i++)keyFor(i)
+assert(letters.main.innerHTML.includes('3 / 4 correct'))
+assert.equal(letters.delay(),5000)
+letters.advance()
+assert(letters.state.letterRound.every(item=>item.tries===0&&item.gap!==items.find(x=>x.id===item.id).gap))
+assert.equal(JSON.stringify(letters.state.records),practiceBefore)
+assert.deepEqual(letters.state.queue,queueBefore)
+available("don't",1);available('mystery',0);available('Santa Claus',0)
+letters.wordGame()
+assert.deepEqual(letters.state.letterRound.map(x=>x.id),['laugh'])
+keyFor(0)
+letters.go('Practice');letters.advance()
+assert(!letters.main.innerHTML.includes('letterGrid'))
+console.log('PASS: strict eligibility, distinct one-letter puzzles, retries, persistence, automatic next round and independent scoring')

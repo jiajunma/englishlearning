@@ -123,6 +123,18 @@ blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
 .health .segments .full{background:#ce4650}
 .health small:last-child{margin-left:auto}
 @media(max-width:480px){.health{gap:6px}.health small{font-size:13px}.health .segments{width:104px}}
+.letterGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gameTile{container-type:inline-size;background:#fffefa;border:1px solid #ddd8c8;padding:6px 18px 12px;text-align:center;box-shadow:2px 3px 0 #ebe6d8}
+.gameTile:focus-within{border-color:#648fb2}
+.puzzleWord{font:600 32px/1.6 "Chalkboard SE","Trebuchet MS",sans-serif;font-size:clamp(12px,calc(115cqi / var(--letters)),42px);white-space:nowrap;color:#244773}
+.oneLetter{display:inline-block;vertical-align:baseline;box-sizing:content-box;text-align:center;width:1em;margin:0 .05em;padding:0;line-height:1.2;border-bottom:2px solid #829db8;appearance:none;border-radius:0}
+.oneLetter:focus{outline:none;border-color:#194f91;box-shadow:0 2px #194f91}
+.rightLetter,.gameFeedback{color:#24634b}.missedLetter{color:#ad3429}
+.gameFeedback{display:block;min-height:1.55em;font-size:16px;font-weight:600}
+.gameHelp,.clue{color:var(--muted)}.clue{font-size:17px;line-height:1.3;margin:8px 0}
+@media(max-width:1080px){header{flex-wrap:wrap}header nav{order:3;width:100%;justify-content:space-between}}
+@media(max-width:710px){header nav{display:flex;gap:0 14px;justify-content:center;flex-wrap:wrap}nav button{font-size:14px}}
+@media(max-width:550px){.letterGrid{gap:9px}.gameTile{padding:2px 8px 6px}.clue,.gameFeedback{font-size:14px}.gameTile .audio{min-height:38px;min-width:38px}.gameTile svg{width:20px}.gameHelp{font-size:16px}}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -2335,15 +2347,116 @@ function previewVoice(){
  readAloud('who')
  readAloud(db.who.line,true,null,true)
 }
+// Single-letter practice has its own score. Only independent whole-word answers affect mastery.
+function eligibleWords(){
+ return words.filter(w=>{
+   const value=score(rec(w))
+   return value>0&&value<1
+ })
+}
+function letterChoices(w){
+ return [...w].map((letter,i)=>/[a-z]/i.test(letter)?i:-1).filter(i=>i!==-1)
+}
+function chooseLetters(pool,previous=[]){
+ const old=new Map(previous.map(item=>[item.id,item.gap]))
+ const pick=list=>list[Math.floor(Math.random()*list.length)]
+ const fresh=pool.filter(w=>!old.has(db[w].id))
+ const result=[]
+ while(result.length<Math.min(4,pool.length)){
+   const w=pick(fresh.length?fresh:pool.filter(x=>!result.some(item=>item.id===db[x].id)))
+   const id=db[w].id,indices=letterChoices(w)
+   const gap=pick(indices.length>1?indices.filter(i=>i!==old.get(id)):indices)
+   result.push({id,gap,tries:0})
+   if(fresh.length)fresh.splice(fresh.indexOf(w),1)
+ }
+ return result
+}
+function gameRound(pool,force){
+ const previous=state.letterRound
+ const valid=Array.isArray(previous)&&previous.length===Math.min(pool.length,4)&&
+   new Set(previous.map(x=>x?.id)).size===previous.length&&previous.every(x=>{
+     const w=byId.get(x?.id)
+     return pool.includes(w)&&letterChoices(w).includes(x.gap)&&
+       [0,1,2,3].includes(x.tries)&&(x.ok===undefined||typeof x.ok==='boolean')
+   })
+ if(force||!valid){
+   state.letterRound=chooseLetters(pool,valid?previous:[])
+   save()
+ }
+ return state.letterRound
+}
+function playGameWord(i){
+ const word=byId.get(state.letterRound[i].id)
+ readAloud(word==='read'?'reed':word)
+}
+function gameTile(item,i){
+ const w=byId.get(item.id),pos=item.gap
+ const clue=db[w].meaning.replaceAll('’',"'").replace(new RegExp('\\b'+w+'\\b','gi'),'…')
+ const field=item.ok===undefined
+  ?'<input id="letter'+i+'" class="oneLetter" inputmode="text" aria-label="Missing letter in word '+(i+1)+'" maxlength="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="tryLetter('+i+',this,event)">'
+  :'<span class="oneLetter '+(item.ok?'rightLetter':'missedLetter')+'">'+w[pos]+'</span>'
+ const feedback=item.ok===undefined?(item.tries?'Try again · '+(3-item.tries)+' left':''):
+  item.ok?(state.encouragement===false?'Correct':'✿ '+compliments[i]):'The missing letter is '+w[pos]+'.'
+ return '<section class="gameTile"><div class="row"><small>'+(i+1)+'</small><button class="audio" onclick="playGameWord('+i+')" aria-label="Hear word '+(i+1)+'">'+icon+'</button></div>'+
+ '<div class="puzzleWord" style="--letters:'+Math.max(8,w.length+1)+'">'+w.slice(0,pos)+field+w.slice(pos+1)+'</div>'+
+ '<div class="clue">'+clue+'</div><span class="gameFeedback" role="status">'+feedback+'</span></section>'
+}
+function tryLetter(i,input,event){
+ if(event.isComposing||page!=='Word Game')return
+ const items=state.letterRound,item=items[i]
+ if(!item||item.ok!==undefined)return
+ const letter=input.value.toLowerCase()
+ input.value=''
+ if(!/^[a-z]$/.test(letter))return
+ const w=byId.get(item.id)
+ const ok=letter===w[item.gap].toLowerCase()
+ item.tries++
+ if(ok||item.tries===3)item.ok=ok
+ save()
+ let focus=i
+ if(item.ok!==undefined){
+   focus=items.findIndex((other,j)=>j>i&&other.ok===undefined)
+   if(focus<0)focus=items.findIndex(other=>other.ok===undefined)
+ }
+ showLetters(items,focus)
+ if(state.encouragement!==false)readAloud(ok?compliments[i]:item.tries<3?'Try again!':'Good try!',false,ok?'praise':'support')
+}
+function showLetters(items,focus){
+ const done=items.filter(x=>x.ok!==undefined).length
+ const correct=items.filter(x=>x.ok).length
+ const finished=done===items.length
+ const summary=finished?correct+' / '+items.length+' correct':done+' / '+items.length+' finished'
+ main.innerHTML='<div class="row"><h2>Word Game</h2><small>'+summary+'</small></div>'+
+ '<p class="gameHelp">Type one missing letter in each word.</p><div class="letterGrid">'+items.map(gameTile).join('')+'</div>'+
+ '<div class="actions"><button class="secondary" onclick="go(&quot;Practice&quot;)">Back to practice</button>'+
+ (finished?'<button class="primary" onclick="wordGame(true)">Next in <span class="nextSeconds">5</span>s →</button>':'<small>3 tries per word</small>')+'</div>'
+ if(finished){
+   const until=Date.now()+NEXT_DELAY
+   clockHandle=window.setInterval(()=>{$('.nextSeconds').textContent=Math.max(1,Math.ceil((until-Date.now())/1000))},250)
+   advanceTimer=window.setTimeout(()=>{if(page==='Word Game')wordGame(true)},NEXT_DELAY)
+ }else if(focus>=0)$('#letter'+focus).focus({preventScroll:true})
+}
+function wordGame(force=false){
+ stopClock()
+ if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
+ const pool=eligibleWords()
+ if(!pool.length){
+   main.innerHTML='<h2>Word Game</h2><article class="stats"><h2>Let’s learn a word first.</h2><p>Complete a sentence correctly in Practice. Words with mastery above 0.00 and below 1.00 will appear here.</p><button class="primary" onclick="go(&quot;Practice&quot;)">Go to practice →</button></article>'
+   return
+ }
+ const items=gameRound(pool,force)
+ showLetters(items,items.findIndex(x=>x.ok===undefined))
+}
 function render(play=false){
  if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
  stopClock()
  if(page!=='Level Check'||!play||!levelWord()||state.level.pending!==undefined)window.speechSynthesis?.cancel()
  $('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
- $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
+ $('nav').innerHTML=['Practice','Word Game','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
  if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · Mastery '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';introduce();return}
+ if(page==='Word Game')return wordGame()
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
