@@ -130,7 +130,7 @@ main:has(.dropGame){margin-top:12px}
 .gameHead h2,.gameHead progress{flex:1}
 .gameHead select{font:inherit;color:#285491;background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px}
 main:has(.dropGame){max-width:960px}
-#board{container-type:inline-size;position:relative;height:clamp(388px,53dvh,560px);border-bottom:2px solid #65809c;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--lanes) - 1px),#c4d6e18c calc(100% / var(--lanes))),repeating-linear-gradient(transparent 0 calc(25% - 1px),#c4d6e16b 25%);overflow:hidden}
+#wordLives{margin:4px 0 8px}#board{container-type:inline-size;position:relative;height:clamp(388px,53dvh,560px);border-bottom:3px solid #b74d29;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--lanes) - 1px),#c4d6e18c calc(100% / var(--lanes))),repeating-linear-gradient(transparent 0 calc(25% - 1px),#c4d6e16b 25%);overflow:hidden}
 .fallingWord{position:absolute;left:calc(var(--lane)*100% / var(--lanes) + 4px);width:calc(100% / var(--lanes) - 8px);height:calc(25% - 7px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;background:#fffefa;border:1px solid #d8d7c8;border-top:4px solid #7998ba;border-radius:7px;box-shadow:0 2px #dbd7cc70;padding:3px 6px;transition:top 50ms linear}
 .fallingWord[data-lane="1"]{border-top-color:#669789}
 .fallingWord[data-lane="2"]{border-top-color:#cb9440}
@@ -2374,7 +2374,14 @@ function eligibleWords(){
 function letterChoices(w){
  return [...w].map((letter,i)=>/[a-z]/i.test(letter)?i:-1).filter(i=>i!==-1)
 }
-const GAME_SIZE=12, MAX_BLOCKS=6, FLOOR=3
+const GAME_SIZE=12, MAX_BLOCKS=6, FLOOR=3, LIVES=5
+const clearedWords=g=>g.used.length-g.blocks.length-g.missed
+const gameEnded=g=>g.missed>=LIVES||(g.used.length===GAME_SIZE&&!g.blocks.length)
+function lifeBar(g){
+ const hp=LIVES-g.missed
+ const segments=Array.from({length:LIVES},(_,i)=>i<hp?'<i class="full"></i>':'<i></i>').join('')
+ return '<span class="heart" aria-hidden="true">♥</span><span class="segments" role="meter" aria-label="Lives" aria-valuemin="0" aria-valuemax="'+LIVES+'" aria-valuenow="'+hp+'">'+segments+'</span><small>'+hp+' / '+LIVES+'</small><small>'+clearedWords(g)+' cleared</small>'
+}
 // Times in milliseconds per row and between arrivals.
 const speeds={Easy:{row:1700,spawn:1650},Normal:{row:1150,spawn:1150},Fast:{row:800,spawn:850}}
 function laneCount(){return window.matchMedia?.('(max-width: 650px)').matches?2:3}
@@ -2413,13 +2420,14 @@ function validDropGame(game,pool){
  if(!game||!Array.isArray(game.blocks)||!Array.isArray(game.used))return false
  if(game.used.length>GAME_SIZE||game.blocks.length>MAX_BLOCKS||game.used.length<game.blocks.length)return false
  if(!Number.isSafeInteger(game.errors)||game.errors<0||new Set(game.blocks.map(b=>b?.id)).size!==game.blocks.length)return false
+ if(game.missed!==undefined&&(!Number.isInteger(game.missed)||game.missed<0||game.missed>Math.min(LIVES,game.used.length-game.blocks.length)))return false
  if(!Number.isFinite(game.wait)||game.wait<0||game.wait>2000)return false
  const valid=b=>b&&pool.includes(byId.get(b.id))&&letterChoices(byId.get(b.id)).includes(b.gap)
  return game.used.every(valid)&&game.blocks.every(b=>valid(b)&&game.used.some(u=>u.id===b.id&&u.gap===b.gap)&&
    Number.isFinite(b.row)&&b.row>=0&&b.row<=4)
 }
 function dropSpeed(){
- return Object.hasOwn(speeds,state.dropSpeed)?state.dropSpeed:'Easy'
+ return Object.hasOwn(speeds,state.dropSpeed)?state.dropSpeed:'Normal'
 }
 function changeSpeed(name){
  if(!Object.hasOwn(speeds,name))return
@@ -2461,35 +2469,40 @@ function gameTile(b,i){
  return '<button class="fallingWord" id="fall'+i+'" onclick="sayBlock('+i+')" data-lane="'+b.lane+'" style="--lane:'+b.lane+';--length:'+Math.max(7,w.length+1)+';top:'+b.row*25+'%"><span class="puzzleWord">'+parts+'</span><span class="clue">'+clue+'</span></button>'
 }
 function paintBoard(){
- const g=state.dropGame,cleared=g.used.length-g.blocks.length
+ const g=state.dropGame,finished=g.used.length-g.blocks.length
  $('#board').style.setProperty('--lanes',g.lanes)
  $('#board').innerHTML=g.blocks.map(gameTile).join('')
- if(g.blocks.length===MAX_BLOCKS)$('#gameMessage').textContent='Board full! Clear a word to make room.'
- $('#cleared').textContent=cleared+' / '+GAME_SIZE+' cleared'
- $('#gameProgress').value=cleared
+ $('#wordLives').innerHTML=lifeBar(g)
+ $('#cleared').textContent=finished+' / '+GAME_SIZE+' played'
+ $('#gameProgress').value=finished
 }
 function gameStep(now=Date.now()){
  const g=state.dropGame
- if(!g||page!=='Word Game'||gamePaused||document.hidden){lastGameTick=now;return}
+ if(!g||gameEnded(g)||page!=='Word Game'||gamePaused||document.hidden){lastGameTick=now;return}
  const elapsed=Math.min(250,Math.max(0,now-lastGameTick))
  lastGameTick=now
  if(g.lanes!==laneCount()){placeLanes(g);paintBoard();save()}
- const floor=Array(g.lanes).fill(FLOOR)
  const distance=elapsed/(speeds[dropSpeed()].row*pace(g))
- let landed=false
- // Advance all lanes on the same tick. Each word stops just above the one below.
- g.blocks.forEach((b,i)=>{
-   const limit=floor[b.lane]
-   if(b.row<limit){
-     b.row=Math.min(limit,b.row+distance)
-     $('#fall'+i).style.top=b.row*25+'%'
-     if(b.row===limit)landed=true
-   }
-   floor[b.lane]=b.row-1
- })
+ const missed=[]
+ for(let i=0;i<g.blocks.length;i++){
+   const block=g.blocks[i]
+   block.row+=distance
+   if(block.row>=FLOOR-1e-9){
+     missed.push(block)
+     if(g.missed+missed.length===LIVES)break
+   }else $('#fall'+i).style.top=block.row*25+'%'
+ }
+ if(missed.length){
+   g.blocks=g.blocks.filter(b=>!missed.includes(b))
+   g.missed+=missed.length
+   if(!g.blocks.length)g.wait=Math.max(g.wait,550)
+   save()
+   if(gameEnded(g))return finishGame()
+   paintBoard()
+   $('#gameMessage').textContent='−'+missed.length+' ♥ · '+missed.map(b=>byId.get(b.id)).join(', ')
+ }
  g.wait=Math.max(0,g.wait-elapsed)
  if(g.wait===0&&g.used.length<GAME_SIZE&&g.blocks.length<Math.min(MAX_BLOCKS,gamePool.length))drawBlock(g)
- else if(landed)save()
 }
 function toggleGame(){
  gamePaused=!gamePaused
@@ -2502,7 +2515,7 @@ function toggleGame(){
 }
 function hitLetter(letter){
  const g=state.dropGame
- if(page!=='Word Game'||gamePaused||!g?.blocks.length||!(/^[a-z]$/i.test(letter)))return
+ if(page!=='Word Game'||gamePaused||!g?.blocks.length||gameEnded(g)||!(/^[a-z]$/i.test(letter)))return
  // A shared missing letter clears only the lowest matching word.
  const i=g.blocks.reduce((best,b,j)=>byId.get(b.id)[b.gap].toLowerCase()===letter.toLowerCase()&&
    (best<0||b.row>g.blocks[best].row)?j:best,-1)
@@ -2514,8 +2527,7 @@ function hitLetter(letter){
  }
  const [solved]=g.blocks.splice(i,1)
  const w=byId.get(solved.id)
- const cleared=g.used.length-g.blocks.length
- if(cleared===GAME_SIZE){
+ if(gameEnded(g)){
    save();finishGame()
    if(state.encouragement!==false)readAloud('Congratulations!',false,'praise')
    return
@@ -2527,8 +2539,10 @@ function hitLetter(letter){
 }
 function finishGame(){
  stopClock()
- const errors=state.dropGame.errors
- main.innerHTML='<article class="stats"><div class="label">Word Game</div><h2>All 12 words cleared!</h2><p>'+errors+' extra '+(errors===1?'guess':'guesses')+'</p><div class="actions"><button onclick="go(&quot;Practice&quot;)">Practice</button><button class="primary" onclick="wordGame(true)">Play again →</button></div></article>'
+ const g=state.dropGame
+ window.speechSynthesis?.cancel()
+ const title=g.missed>=LIVES?'Game Over':g.missed?'Round complete!':'All 12 words cleared!'
+ main.innerHTML='<article class="stats"><div class="label">Word Game</div><h2>'+title+'</h2><div class="health">'+lifeBar(g)+'</div><p>'+g.missed+' missed · '+g.errors+' extra '+(g.errors===1?'guess':'guesses')+'</p><div class="actions"><button onclick="go(&quot;Practice&quot;)">Practice</button><button class="primary" onclick="wordGame(true)">Play again →</button></div></article>'
 }
 function wordGame(restart=false){
  stopClock()
@@ -2539,14 +2553,21 @@ function wordGame(restart=false){
    return
  }
  if(restart||!validDropGame(state.dropGame,gamePool)){
-   state.dropGame={blocks:[],used:[],wait:0,errors:0}
+   state.dropGame={blocks:[],used:[],wait:0,errors:0,missed:0}
  }
  const g=state.dropGame
+ if(g.missed===undefined){
+   // Give words parked by the old stacking game a fresh fall without charging lives.
+   g.missed=0
+   g.blocks.forEach((b,i)=>{b.row=Math.floor((g.blocks.length-1-i)/laneCount());b.lane=i%laneCount()})
+   g.lanes=laneCount()
+   save()
+ }
+ if(gameEnded(g))return finishGame()
  placeLanes(g)
- if(g.used.length-g.blocks.length===GAME_SIZE)return finishGame()
  const select='<select aria-label="Speed" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option '+(s===dropSpeed()?'selected':'')+'>'+s+'</option>').join('')+'</select>'
  const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="hitLetter(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
- main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="12"></progress><small id="cleared"></small></div><div id="board"></div><div id="gameMessage" role="status">Clear any word. Tap a word to hear it.</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
+ main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="12"></progress><small id="cleared"></small></div><div class="health" id="wordLives" aria-live="polite"></div><div id="board"></div><div id="gameMessage" role="status">Fill the gap before the word lands!</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
  if(!g.blocks.length&&g.used.length<GAME_SIZE)drawBlock(g)
  else{paintBoard();sayBlock(g.blocks.length-1)}
  lastGameTick=Date.now()
