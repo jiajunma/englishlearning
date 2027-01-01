@@ -4,18 +4,18 @@ const html = require('node:fs').readFileSync(__dirname+'/index.html','utf8')
 const key='wordwell.progress'
 const audio=[],utterances=[]
 function open(store,src=html){
- let timer=null,automatic=null,delay=null
- const speech={cancel(){},speak(u){audio.push(u.text);utterances.push(u)}}
+ let timer=null,automatic=null,delay=null,narrow=false,cancels=0
+ const speech={cancel(){cancels++},speak(u){audio.push(u.text);utterances.push(u)}}
  function Utterance(text){this.text=text}
  const nodes={'#words':{textContent:src.split('text/plain">')[1].split('</script>')[0]}}
- const document={querySelector(s){return nodes[s]??={value:"",style:{},focus(){}}},addEventListener(){}}
+ const document={querySelector(s){return nodes[s]??={value:"",style:{setProperty(k,v){this[k]=v}},focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {cancels(){return window.cancels()},narrow(on){window.narrow(on)},eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
-   }}`)(document,{speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
+   }}`)(document,{cancels(){return cancels},narrow(on){narrow=on},matchMedia(q){return {matches:narrow&&q.includes("650px")}},speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
 }
 const store={}
 let app=open(store)
@@ -585,22 +585,26 @@ try{
  const firstBlock=active()[0]
  assert.equal(audio.at(-1).toLowerCase(),firstBlock.id)
  assert.equal(letters.dropSpeed(),'Easy')
- const initialAudio=audio.length
- stepGame(800)
+ const initialAudio=audio.length,initialCancels=letters.cancels()
+ stepGame(850)
  assert(Math.abs(firstBlock.row-.5)<.01)
  letters.changeSpeed('Fast')
  stepGame(600)
- assert(Math.abs(firstBlock.row-1.5)<.01)
+ assert(Math.abs(firstBlock.row-1.25)<.01)
+ assert.equal(active().length,2)
+ assert.notEqual(active()[0].lane,active()[1].lane)
+ assert.equal(letters.cancels(),initialCancels)
+ assert(active()[1].row>0&&active()[0].row>active()[1].row)
  letters.toggleGame()
  const position=firstBlock.row
  stepGame(5000)
  letters.hitLetter(answerBlock(firstBlock))
  assert.equal(firstBlock.row,position)
- assert.equal(active().length,1)
+ assert.equal(active().length,2)
  letters.toggleGame()
  stepGame(15000)
  assert.equal(audio.length,initialAudio+3)
- assert.deepEqual(active().map(b=>b.row),[4,3,2,1])
+ assert.deepEqual(active().map(b=>b.row),[3,3,3,2])
  assert.equal(new Set(active().map(b=>b.id)).size,4)
  assert.equal((letters.node('#board').innerHTML.match(/class="letterHole"/g)||[]).length,4)
  const wrong=[...'abcdefghijklmnopqrstuvwxyz'].find(c=>!active().some(b=>answerBlock(b)===c))
@@ -636,6 +640,29 @@ try{
  assert.notEqual(active()[0].gap,gap)
  for(const w of letters.words.slice(0,25))available(w,.33)
  letters.wordGame(true)
+ function checkSpacing(){
+  const n=letters.state.dropGame.lanes
+  const floors=Array(n).fill(4)
+  for(const b of active()){
+    assert(b.lane>=0&&b.lane<n&&b.row>=0&&b.row<=3)
+    assert(floors[b.lane]-b.row>=.99999)
+    floors[b.lane]=b.row
+  }
+ }
+ for(let j=0;j<120;j++){
+  stepGame(50)
+  checkSpacing()
+ }
+ assert.equal(active().length,6)
+ assert.equal(new Set(active().map(x=>x.lane)).size,3)
+ letters.narrow(true);stepGame(50);checkSpacing()
+ assert.equal(new Set(active().map(x=>x.lane)).size,2)
+ const beforeClear=active().map(x=>x.id)
+ letters.hitLetter(answerBlock(active()[0]))
+ stepGame(500);checkSpacing()
+ assert(!active().some(b=>b.id===beforeClear[0]))
+ letters.narrow(false);stepGame(50);checkSpacing()
+ letters.wordGame(true)
  for(let i=0;i<12;i++){
    stepGame(1000)
    letters.hitLetter(answerBlock(active()[0]))
@@ -644,4 +671,4 @@ try{
  letters.go('Practice')
  assert(!letters.main.innerHTML.includes('id="board"'))
 }finally{Date.now=realNow}
-console.log('PASS: single timed drops, spoken words, three speeds, full stack, retries, 12 clears, resume and pool limits')
+console.log('PASS: overlapping timed drops, spoken words, three speeds, full stack, retries, 12 clears, resume and pool limits')

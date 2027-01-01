@@ -129,13 +129,15 @@ main:has(.dropGame){margin-top:12px}
 .gameHead{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 .gameHead h2,.gameHead progress{flex:1}
 .gameHead select{font:inherit;color:#285491;background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px}
-#board{container-type:inline-size;position:relative;height:clamp(335px,48dvh,520px);border-bottom:2px solid #65809c;background:repeating-linear-gradient(transparent 0 calc(20% - 1px),#c4d6e1 20%);overflow:hidden}
-.fallingWord{position:absolute;left:2%;width:96%;height:calc(20% - 5px);display:grid;grid-template-columns:42% 1fr;align-items:center;gap:12px;text-align:left;background:#fffefa;border:1px solid #d8d7c8;border-left:5px solid #7998ba;border-radius:7px;box-shadow:0 2px #dbd7cc70;padding:2px 3%;transition:top 50ms linear}
+main:has(.dropGame){max-width:960px}
+#board{container-type:inline-size;position:relative;height:clamp(388px,53dvh,560px);border-bottom:2px solid #65809c;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--lanes) - 1px),#c4d6e18c calc(100% / var(--lanes))),repeating-linear-gradient(transparent 0 calc(25% - 1px),#c4d6e16b 25%);overflow:hidden}
+.fallingWord{position:absolute;left:calc(var(--lane)*100% / var(--lanes) + 4px);width:calc(100% / var(--lanes) - 8px);height:calc(25% - 7px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;background:#fffefa;border:1px solid #d8d7c8;border-top:4px solid #7998ba;border-radius:7px;box-shadow:0 2px #dbd7cc70;padding:3px 6px;transition:top 50ms linear}
+.fallingWord[data-lane="1"]{border-top-color:#669789}
+.fallingWord[data-lane="2"]{border-top-color:#cb9440}
 .fallingWord:hover{text-decoration:none;border-color:#487099}
-.fallingWord:last-child{border-left-color:#dba545}
-.puzzleWord{font:600 26px/1.1 "Chalkboard SE","Trebuchet MS",sans-serif;font-size:clamp(15px,calc(50cqi / var(--length)),36px);color:#244773;white-space:nowrap}
+.puzzleWord{font:600 26px/1.1 "Chalkboard SE","Trebuchet MS",sans-serif;font-size:clamp(13px,calc(120cqi / var(--lanes) / var(--length)),33px);color:#244773;white-space:nowrap}
 .letterHole{color:#b74d29;padding:0 .08em}
-.clue{font-size:clamp(14px,3cqi,18px);line-height:1.18;font-weight:400}
+.clue{font-size:clamp(13px,1.8cqi,16px);line-height:1.15;font-weight:400;overflow-wrap:anywhere}
 #gameMessage{min-height:38px;text-align:center;font-size:16px;padding:6px 0;color:#285491}
 #letters{border:0;margin:0;padding:0;min-width:0}
 #letters div{display:flex;justify-content:center;gap:5px;margin:5px 0}
@@ -144,9 +146,9 @@ main:has(.dropGame){margin-top:12px}
 #letters:disabled{opacity:.5}
 @media(max-width:550px){
  .gameHead{gap:8px;font-size:15px}.gameHead h2{font-size:22px}
- #board{height:clamp(400px,52dvh,480px)}
- .fallingWord{grid-template-columns:1fr;align-content:center;gap:2px;text-align:center;padding:2px 4px}
- .puzzleWord{font-size:24px}.clue{font-size:13px}#gameMessage{font-size:14px}
+ #board{height:clamp(410px,52dvh,500px)}
+ .fallingWord{gap:3px;padding:2px 4px}
+ .puzzleWord{font-size:clamp(12px,calc(54cqi / var(--length)),25px)}.clue{font-size:13px}#gameMessage{font-size:14px}
  #letters div{gap:3px}#letters button{flex:1;max-width:9.2%;font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){.fallingWord{transition:none}}
@@ -2372,27 +2374,63 @@ function eligibleWords(){
 function letterChoices(w){
  return [...w].map((letter,i)=>/[a-z]/i.test(letter)?i:-1).filter(i=>i!==-1)
 }
-const GAME_SIZE=12, STACK_SIZE=4
-const speeds={Easy:1600,Normal:1000,Fast:600}
+const GAME_SIZE=12, MAX_BLOCKS=6, FLOOR=3
+// Times in milliseconds per row and between arrivals.
+const speeds={Easy:{row:1700,spawn:1650},Normal:{row:1150,spawn:1150},Fast:{row:800,spawn:850}}
+function laneCount(){return window.matchMedia?.('(max-width: 650px)').matches?2:3}
+function pace(g){return g.used.length>=GAME_SIZE/2 ? .85 : 1}
+function placeLanes(g){
+ const n=laneCount()
+ const heights=Array(n).fill(FLOOR+1)
+ const fits=g.lanes===n&&g.blocks.every(b=>{
+   if(!Number.isInteger(b.lane)||b.lane<0||b.lane>=n||b.row>heights[b.lane]-1)return false
+   heights[b.lane]=b.row
+   return true
+ })
+ if(fits)return
+ // Reflow previous single-column saves and changes of orientation without dropping words.
+ g.lanes=n
+ const floor=Array(n).fill(FLOOR)
+ g.blocks.forEach((b,i)=>{
+   b.lane=i%n
+   b.row=Math.max(0,Math.min(floor[b.lane],Math.max(b.row,Math.floor((g.blocks.length-1-i)/n))))
+   floor[b.lane]=b.row-1
+ })
+}
+function freeLane(g){
+ const lanes=Array.from({length:g.lanes},(_,id)=>({id,count:0,top:FLOOR+1}))
+ for(const b of g.blocks){const l=lanes[b.lane];l.count++;l.top=b.row}
+ const free=lanes.filter(l=>l.top>=1&&l.count<FLOOR)
+ if(!free.length)return -1
+ const lightest=Math.min(...free.map(l=>l.count))
+ let choices=free.filter(l=>l.count===lightest)
+ const other=choices.filter(l=>l.id!==g.lastLane)
+ if(other.length)choices=other
+ return choices[Math.floor(Math.random()*choices.length)].id
+}
 let gamePool=[],lastGameTick=0,gamePaused=false
 function validDropGame(game,pool){
  if(!game||!Array.isArray(game.blocks)||!Array.isArray(game.used))return false
- if(game.used.length>GAME_SIZE||game.blocks.length>STACK_SIZE||game.used.length<game.blocks.length)return false
+ if(game.used.length>GAME_SIZE||game.blocks.length>MAX_BLOCKS||game.used.length<game.blocks.length)return false
  if(!Number.isSafeInteger(game.errors)||game.errors<0||new Set(game.blocks.map(b=>b?.id)).size!==game.blocks.length)return false
  if(!Number.isFinite(game.wait)||game.wait<0||game.wait>2000)return false
  const valid=b=>b&&pool.includes(byId.get(b.id))&&letterChoices(byId.get(b.id)).includes(b.gap)
- return game.used.every(valid)&&game.blocks.every((b,i)=>valid(b)&&game.used.some(u=>u.id===b.id&&u.gap===b.gap)&&
-   Number.isFinite(b.row)&&b.row>=0&&b.row<=STACK_SIZE-i)
+ return game.used.every(valid)&&game.blocks.every(b=>valid(b)&&game.used.some(u=>u.id===b.id&&u.gap===b.gap)&&
+   Number.isFinite(b.row)&&b.row>=0&&b.row<=4)
 }
 function dropSpeed(){
  return Object.hasOwn(speeds,state.dropSpeed)?state.dropSpeed:'Easy'
 }
 function changeSpeed(name){
  if(!Object.hasOwn(speeds,name))return
+ const g=state.dropGame
+ if(g)g.wait=Math.min(2000,g.wait*speeds[name].spawn/speeds[dropSpeed()].spawn)
  state.dropSpeed=name
  lastGameTick=Date.now();save()
 }
 function drawBlock(g){
+ const lane=freeLane(g)
+ if(lane<0)return
  const candidates=gamePool.filter(w=>!g.blocks.some(b=>b.id===db[w].id))
  if(!candidates.length)return
  const last=new Map(g.used.map((b,i)=>[b.id,i]))
@@ -2402,28 +2440,31 @@ function drawBlock(g){
  const id=db[w].id,previous=g.used[last.get(id)]?.gap
  const choices=letterChoices(w)
  const gap=pick(choices.length===1?choices:choices.filter(n=>n!==previous))
- g.blocks.push({id,gap,row:0})
+ g.blocks.push({id,gap,row:0,lane})
+ g.lastLane=lane
  g.used.push({id,gap})
- g.wait=0
+ g.wait=speeds[dropSpeed()].spawn*pace(g)
  paintBoard()
  save()
- sayBlock(g.blocks.length-1)
+ sayBlock(g.blocks.length-1,true)
 }
-function sayBlock(index){
+function sayBlock(index,queue=false){
  const b=state.dropGame.blocks[index]
  if(!b)return
  const w=byId.get(b.id)
- readAloud(w==='read'?'reed':w==='a'?'A':w)
+ readAloud(w==='read'?'reed':w==='a'?'A':w,false,null,queue)
 }
 function gameTile(b,i){
  const w=byId.get(b.id)
  const clue=db[w].meaning.replaceAll('’',"'").replace(new RegExp('\\b'+w+'\\b','gi'),'…')
  const parts=escapeText(w.slice(0,b.gap))+'<span class="letterHole">_</span>'+escapeText(w.slice(b.gap+1))
- return '<button class="fallingWord" id="fall'+i+'" onclick="sayBlock('+i+')" style="--length:'+Math.max(7,w.length+1)+';top:'+b.row*20+'%"><span class="puzzleWord">'+parts+'</span><span class="clue">'+clue+'</span></button>'
+ return '<button class="fallingWord" id="fall'+i+'" onclick="sayBlock('+i+')" data-lane="'+b.lane+'" style="--lane:'+b.lane+';--length:'+Math.max(7,w.length+1)+';top:'+b.row*25+'%"><span class="puzzleWord">'+parts+'</span><span class="clue">'+clue+'</span></button>'
 }
 function paintBoard(){
  const g=state.dropGame,cleared=g.used.length-g.blocks.length
+ $('#board').style.setProperty('--lanes',g.lanes)
  $('#board').innerHTML=g.blocks.map(gameTile).join('')
+ if(g.blocks.length===MAX_BLOCKS)$('#gameMessage').textContent='Board full! Clear a word to make room.'
  $('#cleared').textContent=cleared+' / '+GAME_SIZE+' cleared'
  $('#gameProgress').value=cleared
 }
@@ -2432,21 +2473,23 @@ function gameStep(now=Date.now()){
  if(!g||page!=='Word Game'||gamePaused||document.hidden){lastGameTick=now;return}
  const elapsed=Math.min(250,Math.max(0,now-lastGameTick))
  lastGameTick=now
- if(g.wait>0){g.wait=Math.max(0,g.wait-elapsed);return}
- // Oldest block lands at the bottom. Move only the lowest unsettled block.
- const i=g.blocks.findIndex((b,j)=>b.row<STACK_SIZE-j)
- if(i!==-1){
-   const b=g.blocks[i]
-   b.row=Math.min(STACK_SIZE-i,b.row+elapsed/speeds[dropSpeed()])
-   $('#fall'+i).style.top=b.row*20+'%'
-   if(b.row===STACK_SIZE-i){
-     g.wait=450
-     if(g.blocks.length===STACK_SIZE)$('#gameMessage').textContent='Clear a word to make room.'
-     save()
+ if(g.lanes!==laneCount()){placeLanes(g);paintBoard();save()}
+ const floor=Array(g.lanes).fill(FLOOR)
+ const distance=elapsed/(speeds[dropSpeed()].row*pace(g))
+ let landed=false
+ // Advance all lanes on the same tick. Each word stops just above the one below.
+ g.blocks.forEach((b,i)=>{
+   const limit=floor[b.lane]
+   if(b.row<limit){
+     b.row=Math.min(limit,b.row+distance)
+     $('#fall'+i).style.top=b.row*25+'%'
+     if(b.row===limit)landed=true
    }
- }else if(g.used.length<GAME_SIZE&&g.blocks.length<Math.min(STACK_SIZE,gamePool.length)){
-   drawBlock(g)
- }
+   floor[b.lane]=b.row-1
+ })
+ g.wait=Math.max(0,g.wait-elapsed)
+ if(g.wait===0&&g.used.length<GAME_SIZE&&g.blocks.length<Math.min(MAX_BLOCKS,gamePool.length))drawBlock(g)
+ else if(landed)save()
 }
 function toggleGame(){
  gamePaused=!gamePaused
@@ -2460,7 +2503,9 @@ function toggleGame(){
 function hitLetter(letter){
  const g=state.dropGame
  if(page!=='Word Game'||gamePaused||!g?.blocks.length||!(/^[a-z]$/i.test(letter)))return
- const i=g.blocks.findIndex(b=>byId.get(b.id)[b.gap].toLowerCase()===letter.toLowerCase())
+ // A shared missing letter clears only the lowest matching word.
+ const i=g.blocks.reduce((best,b,j)=>byId.get(b.id)[b.gap].toLowerCase()===letter.toLowerCase()&&
+   (best<0||b.row>g.blocks[best].row)?j:best,-1)
  if(i<0){
    g.errors++
    $('#gameMessage').textContent=letter.toUpperCase()+' · Try another letter.'
@@ -2476,7 +2521,7 @@ function hitLetter(letter){
    return
  }
  $('#gameMessage').textContent=(state.encouragement===false?'Correct! ':'✿ Well done! ')+w
- g.wait=350
+ g.wait=Math.min(g.wait,g.blocks.length?450:350)
  paintBoard()
  save()
 }
@@ -2497,10 +2542,11 @@ function wordGame(restart=false){
    state.dropGame={blocks:[],used:[],wait:0,errors:0}
  }
  const g=state.dropGame
+ placeLanes(g)
  if(g.used.length-g.blocks.length===GAME_SIZE)return finishGame()
  const select='<select aria-label="Speed" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option '+(s===dropSpeed()?'selected':'')+'>'+s+'</option>').join('')+'</select>'
  const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="hitLetter(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
- main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="12"></progress><small id="cleared"></small></div><div id="board"></div><div id="gameMessage" role="status">Type a missing letter. Tap a word to hear it.</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
+ main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="12"></progress><small id="cleared"></small></div><div id="board"></div><div id="gameMessage" role="status">Clear any word. Tap a word to hear it.</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
  if(!g.blocks.length&&g.used.length<GAME_SIZE)drawBlock(g)
  else{paintBoard();sayBlock(g.blocks.length-1)}
  lastGameTick=Date.now()
