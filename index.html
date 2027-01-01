@@ -116,6 +116,13 @@ blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
 }
 @media(max-height:600px){.dropZone{--travel:74px}}
 @media(prefers-reduced-motion:reduce){.dropZone .readLine{animation:none}.dropZone{padding-bottom:10px;background:none;border:0}}
+.health{display:flex;align-items:center;gap:9px;margin:16px 0 0;font-variant-numeric:tabular-nums}
+.health .heart{font:26px/1 Georgia,serif;color:#bf3943}
+.health .segments{display:flex;gap:4px;width:160px;max-width:45%}
+.health .segments i{height:13px;flex:1;background:#e2dfd6;border-radius:3px}
+.health .segments .full{background:#ce4650}
+.health small:last-child{margin-left:auto}
+@media(max-width:480px){.health{gap:6px}.health small{font-size:13px}.health .segments{width:104px}}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -1523,6 +1530,10 @@ function decode(raw){
     !valid(l.confirmed)||l.confirmed>l.right.length||!valid(l.index)||
     l.index>=(l.phase===2?l.right.length:sample.length)||
     (l.pending!==undefined&&typeof l.pending!=='boolean')))delete result.level
+ if(result.level){
+   if(!valid(l.health)||l.health>5)l.health=5
+   if(!valid(l.combo)||l.combo>2)l.combo=0
+ }
  if(![.65,.8,1].includes(result.rate))delete result.rate
  if(typeof result.voice!=='string')delete result.voice
  if(queue.some(w=>!w)){
@@ -1612,7 +1623,7 @@ async function restore(file){
 }
 // Level Check has its own position, answers and results. It never grades practice.
 function beginCheck(){
- state.level={phase:1,index:0,right:[],confirmed:0}
+ state.level={phase:1,index:0,right:[],confirmed:0,health:5,combo:0}
  save();render(true)
 }
 function levelWord(){
@@ -1622,7 +1633,7 @@ function levelWord(){
 function levelAudio(){
  const w=levelWord()
  if(!w)return
- readAloud(state.level.phase===1?prompts[db[w].id][0]+' ... '+w:db[w].line,true)
+ readAloud(state.level.phase===1?prompts[db[w].id][0]:db[w].line,true)
 }
 // A single inline field is shared by practice, grammar and the optional check.
 let clockHandle=null
@@ -1838,7 +1849,7 @@ function fallingOption(){
 }
 function toggleFalling(on){
  state.falling=on
- save();render()
+ save();render(on)
 }
 function challengeLine(line,w,l){
  const answered=l.pending!==undefined
@@ -1847,6 +1858,17 @@ function challengeLine(line,w,l){
  const phrase=readLine(inlineText(line,w,l),'level',answered?'fill stopped':'fill')
  if(!fallingEnabled())return phrase
  return '<div class="dropZone" style="--duration:'+LIMIT+'ms;--delay:-'+offset+'ms">'+phrase+'</div>'
+}
+function healthBar(l){
+ if(!fallingEnabled())return ''
+ const hp=l?.health??5
+ const bar=Array.from({length:5},(_,i)=>i<hp?'<i class="full"></i>':'<i></i>').join('')
+ const message=hp===5?'Full health':(3-(l?.combo??0))+' in a row for +1'
+ return '<div class="health"><span class="heart" aria-hidden="true">♥</span><span class="segments" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+hp+'">'+bar+'</span><small>'+hp+' / 5</small><small>'+message+'</small></div>'
+}
+function gradeHealth(l){
+ if(!l.pending){l.health=Math.max(0,l.health-1);l.combo=0;return}
+ if(++l.combo===3){l.health=Math.min(5,l.health+1);l.combo=0}
 }
 function levelAnswer(skip=false){
  const l=state.level,w=levelWord()
@@ -1857,6 +1879,7 @@ function levelAnswer(skip=false){
    if(value===null)return
    l.fallTime=elapsed
    l.pending=!skip&&value===norm(w)
+   if(fallingEnabled())gradeHealth(l)
  }else{
    if(l.pending){if(l.phase===1)l.right.push(w);else l.confirmed++}
    delete l.pending;delete l.fallTime;clearEntry(l)
@@ -1870,12 +1893,12 @@ function levelAnswer(skip=false){
 function levelCheck(play){
  const l=state.level
  if(!l||l.phase===3){
-   const summary=l?'<h2>'+l.right.length+' / '+sample.length+' spelt correctly</h2><p>'+l.confirmed+' passed both checks.</p>':'<h2>Try 20 words</h2><p>Listen and type the missing word.<br>Then try a new sentence for each correct word.</p>'
-   main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'</div><article class="stats">'+(fallingEnabled()?'<p>Fill in the word before the sentence reaches the line.</p>':'')+summary+'<p>Your practice progress stays the same.</p><button class="primary" onclick="beginCheck()">'+(l?'Try again':'Start check')+'</button></article>'
+   const summary=l?'<h2>'+l.right.length+' / '+sample.length+' spelt correctly</h2><p>'+l.confirmed+' passed both checks.</p>':'<h2>Try 20 words</h2><p>Fill the gaps. Try each correct word again in a new sentence.</p>'
+   main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'</div><article class="stats">'+summary+(fallingEnabled()?'<p>Listen and fill the gap before the sentence lands.</p><small>A miss costs one heart. Get three right in a row to earn one back. You can keep playing at zero.</small>':'')+'<p>Your practice progress stays the same.</p><button class="primary" onclick="beginCheck()">'+(l?'Try again':'Start check')+'</button></article>'
    return
  }
  const w=levelWord(),first=l.phase===1,line=first?prompts[db[w].id][0]:db[w].line
- main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div><article class="stats">'+promptTitle(l,'Complete the sentence')+meaning(w)+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
+ main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div>'+healthBar(l)+'<article class="stats">'+promptTitle(l,'Complete the sentence')+meaning(w)+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
  clock(l,levelAnswer)
  if(play&&l.pending===undefined)levelAudio()
 }
@@ -2251,7 +2274,8 @@ function previewVoice(){
 }
 function render(play=false){
  stopClock()
- window.speechSynthesis?.cancel();$('#notice').textContent=''
+ if(page!=='Level Check'||!play||!levelWord()||state.level.pending!==undefined)window.speechSynthesis?.cancel()
+ $('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
  $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'

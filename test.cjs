@@ -392,14 +392,17 @@ assert(drop.main.innerHTML.includes('Falling sentences'))
 now=realNow()
 Date.now=()=>now
 try{
+ const beforeFirst=audio.length
  drop.beginCheck()
+ assert.deepEqual(audio.slice(beforeFirst),[drop.prompts.why[0]])
+ assert(drop.main.innerHTML.includes('aria-valuenow="5"'))
  assert(drop.main.innerHTML.includes('class="dropZone"'))
  const deadline=drop.state.level.deadline
  drop.fill('wh')
  drop.node('.answer').oninput()
  now+=9000
  tap('level','BLOCKQUOTE')
- assert.equal(audio.at(-1),drop.prompts.why[0]+' ... why')
+ assert.equal(audio.at(-1),drop.prompts.why[0])
  assert.equal(drop.state.level.deadline,deadline)
  drop.toggleFalling(false)
  assert(!drop.main.innerHTML.includes('class="dropZone"'))
@@ -412,11 +415,35 @@ try{
  assert.equal(drop.state.level.deadline,deadline)
  drop.fill('why');drop.levelAnswer()
  assert(drop.main.innerHTML.includes('fill stopped'))
+ const beforeNext=audio.length
  drop.levelAnswer()
+ assert.deepEqual(audio.slice(beforeNext),[drop.prompts.which[0]])
  assert(drop.main.innerHTML.includes('--delay:-0ms'))
  now+=180000
  drop.tick()
  assert(drop.state.level.expired)
+ assert.equal(drop.state.level.health,4)
  assert(drop.main.innerHTML.includes('fill stopped'))
 }finally{Date.now=realNow}
 console.log('PASS: sentence replay, input isolation, falling mode, timing and resume')
+const healthStore={}
+let game=open(healthStore)
+game.go('Level Check');game.beginCheck()
+for(let i=0;i<6;i++){game.levelAnswer(true);game.levelAnswer()}
+assert.equal(game.state.level.health,0)
+assert.equal(game.state.level.index,6)
+for(let i=0;i<3;i++){
+ game.fill(game.levelWord());game.levelAnswer()
+ if(i===1){
+  game=open(healthStore);game.go('Level Check')
+  assert.equal(game.state.level.combo,2)
+ }
+ game.levelAnswer()
+}
+assert.equal(game.state.level.health,1)
+assert(game.main.innerHTML.includes('aria-valuenow="1"'))
+game.toggleFalling(false)
+game.levelAnswer(true)
+assert.equal(game.state.level.health,1)
+assert(!game.main.innerHTML.includes('aria-label="Health"'))
+console.log('PASS: one full-sentence prompt, health loss, zero, recovery, resume and static mode')
