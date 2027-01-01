@@ -71,6 +71,19 @@ h1{font-size:clamp(32px,8vw,76px);overflow-wrap:anywhere}
 .notes{margin:16px 0;color:#285491}.notes summary{cursor:pointer;font-weight:600}.notes p{font-size:15px}
 .notes button{display:flex;align-items:center;gap:14px;width:100%;padding:9px 0;text-align:left;color:#263b59;font-size:16px;font-weight:400;border-bottom:1px solid var(--line)}
 .notes svg{flex:none}.notes button[hidden]{display:none}
+.answer.inlineWord,.correction{display:inline-block;margin:0 .1em;max-width:100%;vertical-align:baseline;box-sizing:border-box;font:inherit;font-weight:600;color:#21548a;line-height:1.35;letter-spacing:.02em;text-align:center;background:#fff7d8;border:0;border-bottom:2px solid #315b89;border-radius:4px 4px 0 0;padding:.03em .2em;overflow-wrap:anywhere}
+.correction{background:#eef6ec;color:#234c3b;border-color:#4b8769}
+.correction del{background:#fbe0dc;color:#a42a1b;text-decoration:line-through 2px}
+.correction ins{background:#c6ebc9;color:#15512a;text-decoration:underline 2px;text-underline-offset:3px}
+.countdown{font:600 21px/1.4 ui-monospace,monospace;color:#254e78}
+.hint{font-size:18px;color:#455970;margin:20px 0}
+.hint b{font-size:15px}
+blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
+.flower{font:normal 32px/1 Georgia,serif;color:#cf3636;vertical-align:middle}
+.encourage{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:18px;cursor:pointer}
+.encourage input{appearance:none;width:50px;height:29px;background:#727c89;border-radius:20px;cursor:pointer}
+.encourage input:checked{background:#285491}.encourage input:before{content:"";display:block;width:21px;height:21px;margin:4px;background:white;border-radius:50%}
+.encourage input:checked:before{margin-left:25px}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -1393,7 +1406,7 @@ const unitWords=new Map(courses.map(name=>[name,words.filter(w=>courseOf(w)===na
 const nextCourse=()=>courses[courses.indexOf(unitName())+1]
 const unitName=()=>unitWords.has(state.unit)?state.unit:unit1
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
-let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:null},page='Practice',filter='All',preview='',checked=false,passed=false
+let state={records:Object.create(null),queue:[],stage:0,pos:0,round:0,test:null},page='Practice',filter='All',preview='',checked=false
 let writable=true,baseline=null
 const rec=w=>state.records[db[w].id]||{},status=w=>rec(w).done?'Mastered':rec(w).miss?'Review':rec(w).seen?'Learning':'New'
 // An unattempted dimension contributes no evidence. Only retire after both tasks.
@@ -1410,7 +1423,7 @@ function updateSkill(r,field,ok){
 function decode(raw){
  const data=JSON.parse(raw)
  const old=data.version===undefined
- if(!old&&(![2,3].includes(data.version)||data.app!=='wordwell'))throw Error('Unsupported version')
+ if(!old&&(![2,3,4].includes(data.version)||data.app!=='wordwell'))throw Error('Unsupported version')
  const valid=n=>Number.isSafeInteger(n)&&n>=0
  if(!data.records||typeof data.records!=='object'||Array.isArray(data.records)||!Array.isArray(data.queue)||
     ![0,1,2].includes(data.stage)||!valid(data.round)||!valid(data.pos)||data.pos>=Math.max(1,data.queue.length)||
@@ -1439,7 +1452,7 @@ function decode(raw){
    if(!r||typeof r!=='object'||Array.isArray(r)||['seen','done'].some(k=>k in r&&typeof r[k]!=='boolean')||
       ['miss','streak','due','failed'].some(k=>k in r&&!valid(r[k]))||('spelled' in r&&r.spelled!==-1&&!valid(r.spelled)))throw Error('Invalid record')
    if(['spelling','context'].some(k=>k in r&&(!Number.isFinite(r[k])||r[k]<0||r[k]>1)))throw Error('Invalid mastery')
-   if(data.version!==3){
+   if(old||data.version===2){
      if(r.done)r.spelling=r.context=1
      else if(r.streak)r.spelling=r.context=.6
      else if(r.miss)r.spelling=0
@@ -1464,6 +1477,7 @@ function decode(raw){
  if(![.65,.8,1].includes(result.rate))delete result.rate
  if(typeof result.voice!=='string')delete result.voice
  if(queue.some(w=>!w)){
+   clearEntry(result)
    // Keep archived records, but discard a session that references missing content.
    delete result.pending;Object.assign(result,{queue:[],pos:0,stage:0,test:null,round:data.round+1})
  }
@@ -1477,10 +1491,27 @@ function decode(raw){
      result.queue=result.queue.filter(keep)
    }
  }
+ // Stage 1 was the former isolated spelling step. Keep the current word.
+ for(const slot of [result,...Object.values(result.sessions||{})]){
+   if(slot.stage===1){
+     slot.stage=2;delete slot.pending;clearEntry(slot)
+   }
+ }
+ for(const owner of [result,result.grammar,result.level,...Object.values(result.sessions||{})]){
+   if(!owner)continue
+   if(typeof owner.typed!=='string'||owner.typed.length>40)delete owner.typed
+   if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+60000)delete owner.deadline
+   if(typeof owner.expired!=='boolean')delete owner.expired
+ }
+ if(data.version!==4&&result.stage===2&&result.pending!==undefined&&result.queue[result.pos]){
+   // Old Complete saved its mark before the learner clicked Continue.
+   const r=result.records[db[result.queue[result.pos]].id]
+   if(r&&result.pending&&r.spelled===result.round&&r.failed!==result.round)r.done=score(r)>=.84&&r.spelling>=.8&&r.context>=.8
+ }
  return result
 }
 function encode(data=state){
- return JSON.stringify({...data,app:'wordwell',version:3,queue:data.queue.map(w=>db[w].id)})
+ return JSON.stringify({...data,app:'wordwell',version:4,queue:data.queue.map(w=>db[w].id)})
 }
 function warn(msg){$('#storage').textContent=msg}
 function save(){
@@ -1495,7 +1526,13 @@ function save(){
 try{
  baseline=localStorage.getItem(key)
  const raw=baseline??localStorage.getItem(legacy)
- if(raw!==null){state=decode(raw);if(!baseline)save()}
+ if(raw!==null){
+   state=decode(raw)
+   if(JSON.parse(raw).version!==4){
+     localStorage.setItem(key+'.before-v4',raw)
+     save()
+   }
+ }
  else for(const id of ['i','a','the'])state.records[id]={done:true,spelling:1,context:1,mastery:1,provided:true}
 }catch{writable=false;warn('Saved progress could not be read. It has been left untouched. Changes here are temporary.')}
 function backup(){
@@ -1529,16 +1566,106 @@ function levelAudio(){
  if(!w)return
  readAloud(state.level.phase===1?prompts[db[w].id][0]+' ... '+w:db[w].line,true)
 }
+// A single inline field is shared by practice, grammar and the optional check.
+let clockHandle=null
+function stopClock(){
+ if(clockHandle!==null)window.clearInterval(clockHandle)
+ clockHandle=null
+}
+function clearEntry(owner){
+ delete owner.typed;delete owner.deadline;delete owner.expired
+}
+function remember(owner){
+ owner.typed=$('.answer').value.slice(0,40)
+ save()
+}
+function clock(owner,onTimeout){
+ if(owner.pending!==undefined){$('.primary').focus({preventScroll:true});return}
+ const input=$('.answer')
+ input.value=owner.typed||''
+ input.oninput=()=>remember(owner)
+ input.focus()
+ if(!owner.deadline){owner.deadline=Date.now()+60000;save()}
+ function tick(){
+   const seconds=Math.max(0,Math.ceil((owner.deadline-Date.now())/1000))
+   $('.countdown').textContent=seconds===60?'1:00':'0:'+String(seconds).padStart(2,'0')
+   if(!seconds){
+     stopClock()
+     onTimeout(false)
+   }
+ }
+ clockHandle=window.setInterval(tick,250)
+ tick()
+}
+function submitEntry(owner,skip){
+ const value=norm($('.answer').value).replace(/ +/g,' ')
+ const expired=Date.now()>=owner.deadline
+ if(!skip&&!expired&&!value){$('.answer').focus();return null}
+ stopClock()
+ owner.expired=expired
+ owner.typed=value.slice(0,40)
+ delete owner.deadline
+ return skip?'':owner.typed
+}
+function escapeText(text){
+ return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+}
+// Align letters so an insertion or omission doesn't mark the entire suffix wrong.
+function edits(typed,expected){
+ const a=Array.from(norm(typed)),b=Array.from(norm(expected)),letters=Array.from(expected)
+ const cost=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i+j))
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+  cost[i][j]=Math.min(cost[i-1][j]+1,cost[i][j-1]+1,cost[i-1][j-1]+Number(a[i-1]!==b[j-1]))
+ }
+ let i=a.length,j=b.length
+ const output=[]
+ while(i||j){
+  if(i&&j&&a[i-1]===b[j-1]){output.push(escapeText(letters[--j]));i--;continue}
+  const c=cost[i][j]
+  if(i&&j&&cost[i-1][j-1]+1===c){
+    output.push('<del>'+escapeText(a[--i])+'</del><ins>'+escapeText(letters[--j])+'</ins>')
+  }else if(i&&cost[i-1][j]+1===c)output.push('<del>'+escapeText(a[--i])+'</del>')
+  else output.push('<ins>'+escapeText(letters[--j])+'</ins>')
+ }
+ return output.reverse().join('')
+}
+function inlineText(line,word,owner){
+ const field=owner.pending===undefined
+  ?'<input class="answer inlineWord" maxlength="40" aria-label="Missing word" style="width:'+Math.max(5,word.length+2)+'ch" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
+  :null
+ return line.replaceAll('’',"'").replace(new RegExp('\\b'+word+'\\b','i'),match=>{
+   if(field)return field
+   const body=owner.pending?escapeText(owner.typed&&norm(match)!==owner.typed?owner.typed:match):edits(owner.typed||'',match)
+   return '<span role="status" class="correction" aria-label="Correct answer: '+match+'">'+body+'</span>'
+ })
+}
+function promptTitle(owner,label){
+ let text=owner.pending===undefined?label:owner.pending?'Correct':owner.expired?'Time’s up':'Check the letters'
+ if(owner.pending!==undefined&&state.encouragement!==false){
+   const praise=['Great job!','Well done!','You got it!']
+   text=owner.pending?'<span class="flower" aria-hidden="true">✿</span> '+praise[(owner.index??owner.turn??owner.pos)%3]
+    :owner.expired?'Time’s up. Keep going!':'Good try! Look at the letters.'
+ }
+ return '<div class="row"><span class="label">'+text+'</span>'+(owner.pending===undefined?'<span class="countdown" role="timer">1:00</span>':'')+'</div>'
+}
+function meaning(w){
+ const gloss=db[w].meaning.replaceAll('’',"'").replace(new RegExp('\\b'+w+'\\b','gi'),'…')
+ return '<p class="hint"><b>Meaning</b> · '+gloss+'</p>'
+}
+function controls(owner,method){
+ return '<div class="actions">'+(owner.pending===undefined?'<button class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<span></span>')+
+ '<button class="primary" onclick="'+method+'()">'+(owner.pending===undefined?'Check':'Continue →')+'</button></div>'
+}
 function levelAnswer(skip=false){
  const l=state.level,w=levelWord()
  if(!w)return
  if(l.pending===undefined){
-   const value=norm($('.answer').value)
-   if(!skip&&!value)return
+   const value=submitEntry(l,skip)
+   if(value===null)return
    l.pending=!skip&&value===norm(w)
  }else{
    if(l.pending){if(l.phase===1)l.right.push(w);else l.confirmed++}
-   delete l.pending
+   delete l.pending;clearEntry(l)
    if(++l.index===(l.phase===1?sample.length:l.right.length)){
      l.phase=l.phase===1&&l.right.length?2:3;l.index=0
    }
@@ -1553,14 +1680,8 @@ function levelCheck(play){
    return
  }
  const w=levelWord(),first=l.phase===1,line=first?prompts[db[w].id][0]:db[w].line
- const blank=line.replace(new RegExp('\\b'+w+'\\b','i'),'______')
- main.innerHTML='<div class="row"><h2>Level Check</h2><small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div><article class="stats"><p class="label">'+(first?'Listen and spell':'Complete the sentence')+'</p><blockquote>'+blank+'</blockquote>'+credit(w,first)+'<button class="listen" onclick="levelAudio()">'+icon+' Listen again</button><input class="entry answer" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div></article><div class="actions"><button class="secondary" onclick="levelAnswer(true)">I don’t know</button><button class="primary" onclick="levelAnswer()">Check</button></div>'
- if(l.pending!==undefined){
-   $('.answer').readOnly=true;$('.answer').value=w
-   $('.feedback').textContent=(l.pending?'Correct! ':'')+line
-   $('.secondary').disabled=true;$('.primary').textContent='Continue →'
- }
- $('.answer').focus()
+ main.innerHTML='<div class="row"><h2>Level Check</h2><small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div><article class="stats">'+promptTitle(l,'Complete the sentence')+meaning(w)+'<blockquote class="fill">'+inlineText(line,w,l)+'</blockquote>'+credit(w,first)+'<button class="listen" onclick="levelAudio()">'+icon+' Listen again</button></article>'+controls(l,'levelAnswer')
+ clock(l,levelAnswer)
  if(play&&l.pending===undefined)levelAudio()
 }
 // The groups affect practice order, never the permanent word ID.
@@ -1634,20 +1755,20 @@ function choose(name){
  if(old===name){state.unit=name;save();go('Practice');return}
  const slots=state.sessions??={}
  if(state.queue.length){
-   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,
+   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,typed:state.typed,deadline:state.deadline,expired:state.expired,
      spelled:state.queue.filter(w=>rec(w).spelled===state.round).map(w=>db[w].id),
      failed:state.queue.filter(w=>rec(w).failed===state.round).map(w=>db[w].id)}
  }
  const last=slots[name]
- delete slots[name];delete state.pending
+ delete slots[name];delete state.pending;clearEntry(state)
  state.unit=name;state.queue=[];state.pos=state.stage=0;state.round++
  if(last){
-   const valid=id=>unitWords.get(name).includes(byId.get(id))&&!rec(byId.get(id)).done
+   const valid=id=>byId.has(id)&&(!rec(byId.get(id)).done||(id===last.ids[last.pos]&&last.pending!==undefined))
    const ids=last.ids.filter(valid)
    const pos=last.ids.slice(0,last.pos).filter(valid).length
    if(pos<ids.length){
      state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
-     if(ids[pos]===last.ids[last.pos])state.pending=last.pending
+     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,typed:last.typed,deadline:last.deadline,expired:last.expired})
      for(const id of ids){
        const r=state.records[id]??={}
        if(last.spelled.includes(id))r.spelled=state.round
@@ -1657,37 +1778,59 @@ function choose(name){
  }
  save();go('Practice')
 }
-const spellingParts={why:'wh · y',what:'wh · at',which:'wh · i · ch',where:'wh · ere',when:'wh · en',who:'wh · o',that:'th · at',this:'th · is',laugh:'l · au · gh',know:'kn · ow',write:'wr · ite',because:'be · cause',little:'lit · tle',again:'a · gain',think:'th · ink',their:'th · eir',night:'n · igh · t',right:'r · igh · t',light:'l · igh · t',said:'s · ai · d',would:'w · ould',could:'c · ould',should:'sh · ould'}
+// A unit is covered once every word has been attempted. Mastery can come later.
+function attempted(w){const r=rec(w);return r.done||r.attempted||r.context!==undefined}
+function reviewPool(){
+ const through=courses.indexOf(unitName())
+ return words.filter(w=>{
+   const unit=courses.indexOf(courseOf(w))
+   return unit<=through&&!rec(w).done&&(attempted(w)||(unit<through&&rec(w).miss))
+ })
+}
+function drawReview(pool,count){
+ const selected=[]
+ while(pool.length&&selected.length<count){
+   const weights=pool.map(w=>(1.1-(score(rec(w))??0))*(1+Math.min(8,Math.max(0,state.round-(rec(w).due??0)))/3))
+   let ticket=Math.random()*weights.reduce((x,y)=>x+y,0)
+   let i=0
+   while(i<pool.length-1&&(ticket-=weights[i])>=0)i++
+   selected.push(pool.splice(i,1)[0])
+ }
+ return selected
+}
 function start(){
  const allowed=new Set(unitWords.get(unitName()))
  const reading=unitName()===courses[5]
  const priority=reading?[...new Set(['question','upset','mystery','author','rescue','purpose','healthy','vase','adventure','bridge','reader','rare','gentle','customer','animals','opinion','disagree','escape','creature','owl',...order])]:order
- const remaining=priority.filter(w=>allowed.has(w)&&!rec(w).done)
- const due=remaining.filter(w=>rec(w).miss&&rec(w).due<=state.round)
- const fresh=remaining.filter(w=>!rec(w).miss)
+ const fresh=priority.filter(w=>allowed.has(w)&&!attempted(w))
+ const pool=reviewPool()
+ const due=pool.filter(w=>(rec(w).due??0)<=state.round)
  const need=new Map()
- for(const w of remaining){
+ for(const w of pool){
    const f=family.get(w)
-   if(f&&rec(w).miss)need.set(f,(need.get(f)||0)+1-(score(rec(w))??0))
+   if(f)need.set(f,(need.get(f)||0)+1-(score(rec(w))??0))
  }
  const rank=new Map(priority.map((w,i)=>[w,i-Math.min(3,need.get(family.get(w))||0)*8]))
  fresh.sort((a,b)=>rank.get(a)-rank.get(b))
- due.sort((a,b)=>rec(a).due-rec(b).due||score(rec(a))-score(rec(b)))
- const slots=due.filter(w=>score(rec(w))<.45).length>=3?4:3
  const queue=[],counts=new Map()
- function addFrom(pool,limit,cap){
-   for(const w of pool){
-     if(queue.length>=limit)break
-     const f=family.get(w),n=counts.get(f)||0
-     if(queue.includes(w)||(f&&n>=cap))continue
-     queue.push(w);counts.set(f,n+1)
-   }
+ const quota=due.length>=3?2:1
+ for(const cap of [2,5])for(const w of fresh){
+   if(queue.length>=5-Math.min(quota,due.length))break
+   const f=family.get(w),n=counts.get(f)||0
+   if(queue.includes(w)||(f&&n>=cap))continue
+   queue.push(w);counts.set(f,n+1)
  }
- addFrom(due,slots,2)
- addFrom(fresh,5,2)
- addFrom([...due,...fresh],5,5)
- if(!queue.length)addFrom(remaining,5,5)
+ const reviews=drawReview(fresh.length?due:pool,fresh.length?quota:5)
+ for(const w of reviews)queue.splice(Math.floor(Math.random()*(queue.length+1)),0,w)
  state.queue=queue;state.stage=state.pos=0
+}
+function endRound(){
+ state.round++;state.queue=[];state.pos=state.stage=0
+ if(unitWords.get(unitName()).every(attempted)){
+   const next=courses.slice(courses.indexOf(unitName())+1).find(name=>unitWords.get(name).some(w=>!attempted(w)))
+   if(next){choose(next);return}
+ }
+ start();save();render(true)
 }
 const sources={"25610":["Robert Louis Stevenson","A Child's Garden of Verses"],"76703":["Christina Georgina Rossetti","Sing-song"],"3163":["John Burroughs","Birds and Bees, Sharp Eyes, and Other Papers"],"205":["Henry David Thoreau","Walden, and On The Duty Of Civil Disobedience"],"19994":["Aesop","The Aesop for Children"],"11":["Lewis Carroll","Alice's Adventures in Wonderland"],"12":["Lewis Carroll","Through the Looking-Glass"],"55":["L. Frank Baum","The Wonderful Wizard of Oz"],"289":["Kenneth Grahame","The Wind in the Willows"],"113":["Frances Hodgson Burnett","The Secret Garden"],"514":["Louisa May Alcott","Little Women"],"2591":["Jacob and Wilhelm Grimm","Grimms' Fairy Tales"],"23661":["E. Nesbit","The Book of Dragons"],"236":["Rudyard Kipling","The Jungle Book"],"1605":["James Stephens","The Crock of Gold"],"146":["Frances Hodgson Burnett","A Little Princess"],"141":["Jane Austen","Mansfield Park"],"520":["L. Frank Baum","The Life and Adventures of Santa Claus"],"479":["Frances Hodgson Burnett","Little Lord Fauntleroy"],"24409":["A. S. Packard","Our Common Insects"],"45":["L. M. Montgomery","Anne of Green Gables"],"2005":["P. G. Wodehouse","Piccadilly Jim"],"1154":["Hugh Lofting","The Voyages of Doctor Dolittle"],"5230":["H. G. Wells","The Invisible Man: A Grotesque Romance"],"325":["George MacDonald","Phantastes: A Faerie Romance for Men and Women"],"2226":["Rudyard Kipling","Kim"],"139":["Arthur Conan Doyle","The Lost World"],"1013":["H. G. Wells","The First Men in the Moon"],"5343":["L. M. Montgomery","Rainbow Valley"],"1400":["Charles Dickens","Great Expectations"],"861":["John M. Bacon","The Dominion of the Air: The Story of Aerial Navigation"],"271":["Anna Sewell","Black Beauty"],"1227":["Charles Darwin","The Expression of the Emotions in Man and Animals"],"16":["J. M. Barrie","Peter Pan"],"2701":["Herman Melville","Moby Dick; Or, The Whale"],"1184":["Alexandre Dumas","The Count of Monte Cristo"],"174":["Oscar Wilde","The Picture of Dorian Gray"],"16389":["Elizabeth Von Arnim","The Enchanted April"],"18614":["Elizabeth Lewis","At the Back of the North Wind"],"37532":["Elizabeth W. Grierson","The Scottish Fairy Book"],"46":["Charles Dickens","A Christmas Carol in Prose; Being a Ghost Story of Christmas"],"420":["L. Frank Baum","Dorothy and the Wizard in Oz"],"17314":["E. Nesbit","Five Children and It"],"54":["L. Frank Baum","The Marvelous Land of Oz"],"950":["Victor Appleton","Tom Swift and His Electric Runabout; Or, The Speediest Car on the Road"],"701":["John Ruskin","The King of the Golden River"],"13649":["Edward Lear","Laughable Lyrics"],"1916":["Nathaniel Hawthorne","The Great Stone Face, and Other Tales of the White Mountains"],"1467":["Charles Dickens","Some Christmas Stories"],"16643":["Ralph Waldo Emerson","Essays by Ralph Waldo Emerson"],"425":["Robert Louis Stevenson","Familiar Studies of Men and Books"],"1695":["G. K. Chesterton","The Man Who Was Thursday: A Nightmare"],"1322":["Walt Whitman","Leaves of Grass"],"2892":["James Stephens","Irish Fairy Tales"],"1327":["Elizabeth Von Arnim","Elizabeth and Her German Garden"],"100":["William Shakespeare","The Complete Works of William Shakespeare"],"28553":["Archibald Williams","How it Works"],"2781":["Rudyard Kipling","Just so stories"],"242":["Willa Cather","My Ántonia"],"47961":["Edwin Tenney Brewster","Natural Wonders"],"697":["George MacDonald","The Light Princess"],"8164":["P. G. Wodehouse","My man Jeeves"],"74":["Mark Twain","The Adventures of Tom Sawyer, Complete"],"103":["Jules Verne","Around the World in Eighty Days"],"501":["Hugh Lofting","The Story of Doctor Dolittle"],"94":["Willa Cather","Alexander's Bridge"],"83":["Jules Verne","From the Earth to the moon; and, round the moon"],"1342":["Jane Austen","Pride and Prejudice"],"1837":["Mark Twain","The Prince and the Pauper"],"1934":["William Blake","Songs of Innocence and of Experience"],"27455":["Allen Chapman","The Radio Boys at the Sending Station; Or, Making Good in the Wireless Room"],"2020":["Edgar Rice Burroughs","Tarzan the Terrible"],"2097":["Arthur Conan Doyle","The Sign of the Four"],"21":["Aesop","Three hundred Aesop’s fables"],"708":["George MacDonald","The Princess and the Goblin"],"24737":["Padraic Colum","The Children of Odin: The Book of Northern Myths"],"2274":["Arnold Bennett","How to Live on 24 Hours a Day"],"25519":["L. Frank Baum","Little Wizard Stories of Oz"],"76":["Mark Twain","Adventures of Huckleberry Finn"],"11639":["James Branch Cabell","Figures of Earth: A Comedy of Appearances"],"1661":["Arthur Conan Doyle","The Adventures of Sherlock Holmes"],"730":["Charles Dickens","Oliver Twist"],"14883":["Martha Finley","Grandmother Elsie"],"120":["Robert Louis Stevenson","Treasure Island"],"1260":["Charlotte Brontë","Jane Eyre: An Autobiography"],"201":["Edwin Abbott Abbott","Flatland: A Romance of Many Dimensions"],"8130":["Lafcadio Hearn","Glimpses of Unfamiliar Japan: First Series"],"135":["Victor Hugo","Les Misérables"],"148":["Benjamin Franklin","The Autobiography of Benjamin Franklin"],"2600":["graf Leo Tolstoy","War and Peace"],"158":["Jane Austen","Emma"],"1994":["Andrew Lang","Adventures Among Books"],"8131":["E. H. Young","The Misses Mallett (The Bridge Dividing)"],"161":["Jane Austen","Sense and Sensibility"],"35":["H. G. Wells","The Time Machine"],"1228":["Charles Darwin","On the Origin of Species By Means of Natural Selection"],"5000":["da Vinci Leonardo","The Notebooks of Leonardo Da Vinci — Complete"],"55150":["Greg Beaumont","Many-Storied Mountains: The Life of Glacier National Park"],"25660":["Jessie H. Bancroft","Games for the Playground, Home, School and Gymnasium"],"36":["H. G. Wells","The war of the worlds"],"28966":["Amy Ella Blanchard","A Dear Little Girl at School"],"10339":["Jules Verne","An Antarctic Mystery"],"7439":["Joseph Jacobs","English Fairy Tales"],"17034":["Flora Annie Webster Steel","English Fairy Tales"],"3526":["Jules Verne","Five Weeks in a Balloon"],"244":["Arthur Conan Doyle","A Study in Scarlet"],"12629":["Edward Sapir","Language: An Introduction to the Study of Speech"],"41288":["Harry Jewett Jeschke","Beginners' Book in Language. A Book for the Third Grade"],"288":["James Branch Cabell","The Certain Hour (Dizain des Poëtes)"],"710":["Jack London","Love of Life, and Other Stories"]}
 const refs={"wash":[205,111978],"eight":[12,142305],"pick":[12,144221],"yellow":[25610,35560],"jump":[55,59313],"ride":[514,278150],"buy":[12,77903],"write":[514,893637],"ate":[236,124524],"four":[514,248282],"clean":[25610,17730],"drink":[25610,39876],"six":[11,79689],"pull":[514,884736],"draw":[11,82606],"seven":[12,75862],"start":[289,8995],"hot":[23661,23157],"cut":[25610,30409],"funny":[514,60696],"carry":[12,105816],"warm":[76703,5978],"brown":[25610,49270],"ran":[113,218455],"five":[12,146227],"fall":[76703,28403],"ten":[113,416181],"around":[25610,9607],"fast":[12,68508],"black":[25610,32826],"small":[25610,35668],"hold":[12,16682],"together":[113,213218],"full":[12,111534],"today":[113,74202],"gave":[12,146474],"pretty":[514,58253],"open":[12,121405],"laugh":[113,265936],"show":[19994,46044],"under":[113,270257],"because":[113,395072],"use":[514,654895],"hurt":[113,357025],"blue":[25610,26883],"grow":[113,13956],"light":[514,687277],"red":[25610,35560],"new":[514,697862],"three":[23661,211200],"thank":[514,511378],"sit":[113,204460],"sleep":[236,74047],"those":[23661,107247],"fly":[76703,27262],"walk":[25610,22836],"green":[113,61811],"goes":[25610,53722],"sing":[113,392364],"read":[23661,10418],"cold":[76703,6054],"myself":[113,379998],"run":[236,245301],"both":[113,428094],"found":[514,855476],"big":[19994,13088],"ask":[12,151485],"bring":[514,977912],"stop":[289,89355],"far":[514,966893],"kind":[55,177996],"eat":[76703,28149],"soon":[19994,63682],"white":[113,333846],"which":[514,270672],"work":[76703,12968],"own":[205,209962],"put":[19994,105359],"best":[514,272287],"upon":[25610,19494],"round":[23661,107954],"call":[113,56239],"these":[113,224935],"every":[25610,8746],"its":[236,8980],"many":[76703,13724],"two":[205,77736],"play":[236,48415],"live":[23661,215781],"once":[19994,130208],"please":[12,54219],"keep":[514,816057],"yes":[514,841308],"first":[55,58751],"find":[76703,19824],"after":[76703,12968],"try":[12,124214],"help":[55,50370],"saw":[25610,9006],"wish":[514,251106],"right":[514,776414],"made":[11,117461],"always":[289,154658],"better":[11,131844],"done":[19994,51986],"over":[289,6343],"before":[113,223546],"off":[289,140074],"into":[113,270545],"went":[11,85174],"some":[12,154664],"their":[289,93955],"our":[25610,45728],"just":[289,214626],"old":[12,90702],"does":[76703,27999],"make":[113,185929],"give":[236,9007],"may":[113,168193],"long":[12,131510],"came":[113,193579],"going":[113,290145],"any":[205,259797],"got":[3163,291708],"take":[55,201316],"much":[205,22771],"away":[113,194680],"down":[25610,27234],"said":[23661,88673],"want":[113,142959],"been":[289,52365],"from":[12,28780],"say":[76703,31042],"or":[25610,8025],"let":[205,394629],"us":[236,58743],"only":[289,304403],"think":[113,22693],"look":[113,142322],"too":[55,171273],"who":[113,317917],"good":[514,26281],"well":[76703,22808],"again":[55,147206],"get":[11,61884],"could":[76703,13014],"must":[19994,106630],"has":[289,79884],"an":[76703,12726],"here":[25610,9677],"why":[19994,105359],"tell":[289,69454],"would":[113,332334],"where":[12,28780],"by":[76703,20462],"were":[205,267094],"am":[12,49948],"very":[55,177996],"when":[55,177606],"shall":[514,22746],"little":[514,767662],"them":[113,46222],"never":[55,86550],"out":[55,82992],"had":[113,27186],"about":[113,425531],"can":[55,39735],"then":[514,151351],"see":[289,68394],"up":[289,2508],"one":[113,295692],"as":[76703,10330],"come":[12,61383],"know":[113,197618],"your":[19994,107127],"go":[113,257667],"no":[113,155281],"there":[55,18374],"did":[113,59961],"don't":[113,248917],"will":[55,102022],"if":[514,106027],"his":[236,32865],"now":[11,53535],"like":[113,383234],"her":[55,111970],"this":[289,2644],"we":[55,68572],"how":[55,27181],"she":[113,323648],"him":[514,298064],"they":[11,80957],"on":[25610,9643],"so":[55,175875],"with":[514,743718],"at":[113,150494],"have":[514,49402],"be":[12,147571],"all":[11,42036],"my":[25610,8782],"are":[514,496588],"not":[205,388463],"for":[12,122654],"but":[55,75046],"do":[113,167431],"me":[12,89701],"that":[113,184599],"what":[55,39735],"was":[289,191308],"he":[514,422582],"in":[25610,7813],"of":[514,336797],"is":[19994,73369],"it":[514,191890],"a":[76703,13724],"to":[514,422127],"you":[514,826250],"and":[76703,28039],"i":[76703,11009],"the":[25610,27234],"apple":[2591,314595],"baby":[76703,28126],"ball":[2591,86766],"bed":[25610,7919],"bell":[76703,20094],"bird":[514,767662],"birthday":[514,1001152],"boat":[289,7999],"box":[55,90346],"boy":[113,333401],"bread":[25610,28448],"brother":[113,205271],"cake":[514,506790],"car":[289,132301],"chair":[113,323094],"christmas":[514,29503],"day":[76703,13837],"dog":[236,262002],"door":[76703,15386],"duck":[3163,197758],"egg":[236,194069],"eye":[25610,8854],"farm":[205,349112],"farmer":[19994,74457],"father":[76703,28039],"feet":[25610,28416],"fire":[76703,25585],"fish":[2591,80087],"floor":[113,240589],"flower":[3163,194117],"game":[514,270137],"garden":[113,321168],"girl":[514,115357],"grass":[76703,10145],"hand":[113,258371],"head":[12,121806],"hill":[25610,14828],"home":[76703,27262],"horse":[514,594282],"house":[76703,28351],"leg":[289,67257],"letter":[514,16869],"man":[25610,11393],"men":[76703,13473],"milk":[113,364808],"money":[514,430510],"morning":[514,711413],"mother":[514,26712],"name":[113,58548],"nest":[3163,56794],"night":[25610,7813],"paper":[289,295585],"picture":[113,197159],"pig":[11,71967],"rabbit":[289,241070],"rain":[25610,9607],"ring":[514,406724],"robin":[113,309550],"school":[514,103138],"seed":[205,96616],"sheep":[76703,17194],"shoe":[55,128786],"sister":[76703,29181],"snow":[113,333846],"song":[25610,48843],"squirrel":[514,969356],"sun":[76703,27972],"table":[76703,28487],"thing":[3163,217360],"time":[76703,14126],"top":[289,238841],"toy":[25610,25946],"tree":[25610,9643],"watch":[11,76462],"water":[12,80733],"way":[12,115114],"wind":[76703,24749],"wood":[12,111534],"called":[514,15890],"each":[12,58160],"more":[25610,25799],"people":[25610,8820],"words":[11,114210],"air":[25610,27234],"also":[113,368858],"another":[514,581820],"answer":[12,142918],"change":[76703,26756],"different":[113,170159],"large":[236,3391],"learn":[514,272823],"line":[236,272975],"means":[19994,52847],"most":[23661,155739],"need":[514,326265],"page":[514,349609],"place":[113,360503],"same":[11,74913],"should":[19994,74926],"sound":[205,260325],"still":[113,83907],"study":[514,364838],"such":[25610,23796],"through":[514,305541],"turn":[236,239343],"world":[113,206992],"years":[76703,14072],"almost":[289,140961],"began":[289,56518],"between":[76703,15071],"book":[12,89539],"city":[55,28149],"family":[236,262841],"few":[113,348862],"food":[25610,17697],"hard":[205,613014],"hear":[514,66221],"idea":[19994,40031],"important":[289,30758],"it's":[76703,12838],"last":[289,251046],"late":[25610,43213],"left":[76703,17145],"life":[25610,23796],"list":[12,45552],"might":[113,179528],"mile":[76703,17088],"mountains":[514,251542],"near":[514,55834],"next":[113,203429],"often":[514,830024],"real":[113,179455],"river":[289,37655],"sea":[25610,9713],"second":[113,319895],"side":[76703,23811],"something":[25610,48871],"story":[11,80613],"talk":[113,101953],"took":[11,126766],"until":[76703,17428],"without":[236,48919],"back":[236,119980],"cat":[19994,89167],"children":[23661,169538],"window":[113,280817],"other":[12,145486],"end":[19994,37573],"great":[514,270341],"move":[236,191580],"close":[25610,29778],"eyes":[113,194702],"face":[113,134330],"leave":[236,266307],"young":[236,3417],"birds":[76703,14463],"cried":[113,370266],"early":[514,64939],"easy":[289,20156],"ever":[205,364566],"field":[25610,9643],"friends":[55,139314],"heard":[113,5905],"hours":[76703,13837],"king":[2591,74739],"knew":[514,318060],"listen":[19994,74952],"music":[19994,40928],"plan":[19994,94969],"room":[113,203429],"ship":[25610,13934],"short":[113,371442],"slowly":[23661,129850],"stand":[76703,28754],"sure":[113,67859],"told":[514,288708],"town":[12,115082],"true":[236,63316],"voice":[12,14396],"behind":[236,174784],"cannot":[55,102140],"clear":[76703,11901],"dark":[23661,184659],"dry":[289,257387],"feel":[55,162985],"fine":[289,2644],"happy":[76703,17783],"friend":[2591,96491],"smile":[113,218711],"hungry":[289,89389],"gone":[236,241423],"ready":[236,257279],"afraid":[289,166817],"outside":[289,143385],"inside":[289,9387],"busy":[514,830086],"nine":[12,153008],"wall":[113,61282],"wait":[55,63045],"asleep":[236,125393],"bear":[236,47246],"chicken":[514,526768],"coat":[236,139908],"corn":[205,96617],"cow":[1605,272552],"doll":[146,93204],"goodbye":[76703,30618],"ground":[141,609105],"kitty":[12,9060],"party":[146,280775],"santa claus":[520,139522],"stick":[479,171024],"street":[12,134055],"number":[24409,258123],"part":[23661,44886],"than":[45,201212],"america":[2005,152778],"animal":[1154,35854],"even":[113,240564],"follow":[5230,210005],"form":[325,9794],"land":[2226,212908],"point":[139,23238],"sentence":[1013,203832],"set":[141,631999],"spell":[479,246210],"things":[514,11871],"above":[5343,73589],"add":[1400,494830],"along":[25610,52100],"begin":[514,84851],"being":[5343,139012],"below":[1013,232148],"country":[205,349614],"earth":[861,347835],"enough":[45,56173],"example":[271,67349],"group":[1400,271600],"high":[1154,116225],"indian":[1227,258181],"miss":[479,21753],"plant":[113,144085],"seem":[514,937794],"sometimes":[16,45650],"state":[141,844940],"thought":[514,108025],"while":[2226,527655],"across":[146,199498],"against":[2226,490281],"area":[2701,165667],"become":[141,587697],"body":[146,41725],"certain":[139,309718],"color":[514,336907],"complete":[514,618488],"covered":[146,240178],"didn't":[45,146328],"during":[1184,2124184],"figure":[174,121559],"happened":[23661,32967],"himself":[479,184687],"however":[12,51468],"hundred":[236,142515],"i'll":[514,654896],"low":[514,409067],"map":[1154,152926],"mark":[16389,217536],"measure":[24409,20233],"north":[18614,9877],"notice":[139,233448],"numeral":[1013,371677],"order":[1605,18518],"passed":[37532,315374],"pattern":[46,30564],"piece":[289,146322],"problem":[139,188734],"products":[420,111987],"pulled":[17314,189143],"questions":[54,222210],"reached":[16,82980],"remember":[289,124733],"rock":[1184,1636065],"seen":[12,134308],"several":[16389,355565],"since":[950,20240],"south":[2226,399470],"space":[5230,82017],"step":[45,478694],"toward":[205,424648],"travel":[2226,55344],"unit":[1013,337432],"usually":[701,21720],"vowel":[141,732086],"war":[2226,439694],"waves":[19994,55534],"whole":[325,94385],"able":[13649,33249],"ago":[16,253918],"among":[141,219068],"base":[2005,59978],"became":[55,145473],"brought":[420,195216],"building":[141,103099],"built":[1916,53853],"carefully":[420,40538],"check":[141,499496],"circle":[420,205434],"class":[45,331390],"common":[2226,80745],"contain":[1184,1395941],"correct":[1467,69964],"course":[45,130794],"decided":[55,135574],"deep":[13649,13979],"english":[2226,202570],"equation":[16643,100713],"explain":[16389,344577],"fact":[425,13149],"filled":[2226,26267],"finally":[55,21596],"force":[205,617619],"front":[289,57332],"government":[2226,54338],"half":[420,111496],"heat":[141,132970],"heavy":[1695,32660],"inches":[5230,227393],"include":[1322,203659],"island":[236,146079],"known":[2892,319718],"language":[1154,39639],"less":[2892,171549],"machine":[17314,248272],"material":[1327,168174],"minutes":[146,71261],"note":[146,316538],"nothing":[113,64543],"noun":[100,1807437],"object":[1695,31634],"ocean":[1154,7163],"oh":[514,577380],"pair":[514,10980],"person":[146,166808],"plane":[28553,228215],"power":[325,204546],"produce":[1184,1313149],"quickly":[3163,114127],"rest":[2781,43691],"road":[2226,267779],"rule":[12,75060],"scientists":[1322,568474],"shape":[1154,253914],"shown":[174,223208],"size":[11,51764],"special":[289,242133],"stars":[76703,31318],"stay":[113,3774],"stood":[113,58585],"strong":[2226,375140],"surface":[420,114019],"system":[425,206526],"though":[420,19389],"thousands":[25610,18780],"understand":[16,136750],"verb":[514,695941],"week":[45,149253],"wheels":[2591,113418],"yet":[113,416446],"anything":[514,279511],"arms":[242,277029],"beautiful":[289,160931],"believe":[514,977030],"beside":[5343,224653],"bill":[5230,60204],"can't":[45,549854],"cause":[420,29351],"cells":[47961,330220],"center":[139,186072],"clothes":[45,27622],"dance":[16,150767],"describe":[325,50833],"developed":[45,247233],"difference":[19994,107459],"direction":[325,101265],"discovered":[16389,197149],"distance":[12,104386],"divided":[236,109195],"drive":[17314,89930],"drop":[697,1170],"edge":[8164,54228],"eggs":[236,174728],"energy":[74,23533],"europe":[103,168204],"exercise":[146,192395],"farmers":[501,108913],"felt":[141,847986],"finished":[1013,160569],"flowers":[94,57314],"forest":[520,18237],"general":[1467,85428],"heart":[55,164005],"held":[146,329546],"instruments":[74,77605],"interest":[1013,165742],"job":[242,208971],"kept":[5230,159782],"lay":[5230,80089],"legs":[54,39421],"length":[1467,25842],"love":[479,33222],"main":[1322,16577],"matter":[16,188795],"meet":[1013,160187],"members":[83,81845],"million":[1184,1360341],"mind":[2591,57632],"months":[12,91076],"moon":[697,1222],"paint":[520,58420],"paragraph":[1184,2003099],"past":[1154,109756],"perhaps":[113,285406],"picked":[420,112830],"present":[479,198098],"probably":[94,146634],"race":[950,218907],"raised":[5230,98937],"reason":[520,65326],"record":[950,110381],"region":[325,56159],"represent":[1695,43208],"return":[16,52817],"root":[1605,74389],"sat":[113,280789],"sign":[520,80676],"simple":[19994,120805],"site":[24409,260843],"sky":[13649,34372],"soft":[113,257551],"square":[146,157853],"store":[479,290032],"subject":[5343,235209],"suddenly":[139,280962],"sum":[1327,133355],"summer":[113,170836],"syllables":[1342,113708],"teacher":[2226,404278],"test":[1837,226422],"third":[1013,284955],"train":[1695,204877],"weather":[479,18447],"west":[2005,163061],"whether":[12,59130],"wide":[2591,300290],"wild":[113,171147],"winter":[501,32601],"written":[146,352629],"act":[514,39826],"africa":[501,42766],"age":[19994,135383],"already":[141,580291],"although":[2892,332480],"amount":[139,404192],"angle":[1184,474461],"appear":[1934,31561],"beat":[27455,238974],"bottom":[205,577935],"bright":[242,82163],"broken":[1154,16442],"build":[16,98120],"care":[113,204182],"case":[425,99540],"century":[1184,2362249],"consonant":[2020,522745],"copy":[139,24715],"couldn't":[23661,90129],"count":[205,174420],"cross":[55,167334],"dictionary":[16643,48033],"died":[113,192557],"dress":[113,37799],"either":[45,411032],"everyone":[514,341233],"everything":[514,195707],"exactly":[16,38464],"factors":[2097,11357],"fight":[16,132687],"fingers":[5230,72484],"fraction":[21,136028],"free":[2226,378305],"french":[146,36415],"gold":[708,37569],"hair":[2591,120841],"hole":[420,80424],"hope":[55,163589],"ice":[2226,378530],"instead":[16,203422],"iron":[1695,32660],"jumped":[1013,105466],"killed":[236,10036],"lake":[205,349614],"laughed":[37532,71833],"lead":[420,30244],"let's":[289,119802],"lot":[113,191511],"melody":[325,235382],"metal":[24737,61958],"method":[2005,164947],"middle":[514,157714],"moment":[11,14617],"nation":[23661,84464],"natural":[16389,226066],"per":[27455,143981],"phrase":[174,138449],"poor":[113,332743],"possible":[45,106311],"pounds":[16389,44850],"pushed":[146,304042],"quiet":[5230,80089],"quite":[141,90047],"remain":[12,142859],"result":[139,67785],"rolled":[139,202010],"sail":[501,38103],"scale":[11,17168],"section":[1695,73935],"smiled":[479,103630],"soil":[139,233448],"solve":[27455,238498],"someone":[2591,467075],"son":[94,60105],"speak":[45,198747],"speed":[236,56803],"spring":[113,280656],"stone":[501,128018],"surprise":[141,169171],"tall":[2226,92747],"temperature":[1013,271701],"themselves":[2226,471175],"tiny":[16389,96110],"trip":[1154,389973],"type":[174,351845],"village":[16389,383568],"within":[325,161829],"wonder":[113,309411],"alone":[2781,63862],"art":[2274,56848],"bad":[514,684956],"bank":[25519,58660],"bit":[45,146328],"break":[236,82510],"burning":[5343,270745],"business":[271,297031],"captain":[16,66477],"catch":[236,189563],"caught":[1605,254752],"cents":[76,99667],"child":[23661,120175],"choose":[514,593753],"climbed":[13649,21329],"cloud":[12,68463],"coast":[325,236212],"continued":[16389,214452],"control":[139,6852],"cool":[236,47885],"cost":[16,226667],"decimal":[11639,340361],"desert":[55,167334],"design":[3163,294078],"direct":[1184,2336538],"drawing":[861,347835],"ears":[54,36529],"east":[141,309435],"else":[1934,7442],"engine":[27455,16476],"england":[16,131855],"equal":[2226,212151],"experiment":[11,101865],"express":[141,631763],"feeling":[45,541864],"fell":[23661,81451],"flow":[697,36762],"foot":[1605,74389],"gas":[103,36731],"glass":[25610,31903],"god":[514,340756],"grew":[16,253918],"history":[16389,226066],"human":[2226,345256],"hunting":[236,65477],"increase":[479,160398],"information":[950,65842],"itself":[16389,231891],"joined":[146,349399],"key":[5230,227035],"lady":[18614,96798],"law":[236,16415],"least":[146,85550],"lost":[1934,7442],"maybe":[45,529954],"mouth":[17314,235400],"pay":[514,375670],"period":[174,410902],"plains":[2226,526989],"practice":[45,149253],"president":[1695,216530],"received":[13649,9798],"report":[289,42132],"rise":[141,392927],"row":[514,884117],"save":[37532,161585],"seeds":[113,140790],"sent":[113,245705],"separate":[139,202471],"serve":[113,244960],"shouted":[5343,221400],"single":[514,362768],"skin":[19994,59874],"statement":[514,710033],"straight":[236,260519],"strange":[55,83312],"students":[1322,732758],"suppose":[113,10174],"symbols":[139,382787],"team":[520,126413],"touch":[45,172104],"trouble":[289,140853],"uncle":[113,14747],"valley":[113,407390],"visit":[19994,94704],"wear":[141,468263],"whose":[113,142386],"wire":[2781,119685],"woman":[113,104268],"wrote":[146,316538],"yard":[45,24794],"you're":[11,78970],"yourself":[45,550711],"addition":[12,142052],"army":[23661,48662],"belong":[479,140424],"block":[236,108116],"blood":[236,259740],"blow":[2226,501261],"board":[861,435565],"bones":[236,57182],"branches":[12,85613],"cattle":[19994,74300],"chief":[1154,328888],"compare":[19994,80239],"compound":[23661,137487],"consider":[12,75414],"cook":[16389,131539],"corner":[1695,146449],"crops":[2226,64544],"crowd":[1154,133800],"current":[950,114844],"doctor":[514,372449],"dollars":[950,177203],"electric":[950,164214],"elements":[1013,178751],"enjoy":[514,293029],"entered":[2226,55497],"except":[16,1824],"exciting":[5343,126641],"expect":[12,74044],"famous":[45,225546],"fit":[2226,103387],"flat":[113,237896],"fruit":[16389,129648],"fun":[289,269188],"guess":[45,417195],"hat":[1154,392811],"hit":[1013,355175],"indicate":[1661,160445],"industry":[19994,82947],"insects":[24409,344869],"interesting":[45,514372],"japanese":[5343,27436],"lie":[5343,70157],"lifted":[2226,226383],"loud":[54,35283],"major":[1695,34151],"mall":[2005,120014],"meat":[25519,7011],"mine":[514,171692],"modern":[174,351845],"movement":[425,28952],"necessary":[1695,41268],"observe":[420,40538],"park":[174,121135],"particular":[45,359621],"planets":[83,161909],"poem":[12,19152],"pole":[1154,149611],"position":[5230,213253],"process":[139,82086],"property":[16389,356904],"provide":[1695,305886],"rather":[45,30311],"rhythm":[16643,337380],"rich":[205,194016],"safe":[514,159793],"sand":[17314,45313],"science":[950,23364],"sell":[12,134055],"send":[16,241060],"sense":[1605,189810],"sharp":[55,113890],"shoulder":[242,409078],"sight":[2591,458680],"silent":[141,563038],"soldiers":[242,134968],"spot":[1695,162463],"spread":[1467,114102],"stream":[2892,32014],"string":[708,147875],"suggested":[45,286445],"supply":[514,609842],"swim":[11,138897],"terms":[141,97474],"thick":[146,273830],"thin":[2226,378530],"thus":[236,270829],"tied":[1013,144916],"tone":[146,359183],"trade":[23661,44886],"tube":[950,172879],"value":[23661,155740],"wasn't":[113,325842],"weight":[420,24530],"wife":[45,305285],"wings":[19994,108639],"won't":[55,163589],"action":[1013,63109],"actually":[113,280789],"adjective":[730,51193],"agreed":[2892,119010],"ahead":[18614,66629],"allow":[139,194564],"arrived":[139,130987],"born":[45,73437],"bought":[45,393037],"british":[2226,443446],"capital":[514,65546],"chance":[45,405916],"chart":[139,263481],"church":[18614,37392],"column":[2226,190063],"company":[139,371347],"conditions":[1013,72733],"cotton":[1322,642849],"cows":[2892,311108],"create":[5230,229366],"dead":[18614,133185],"deal":[420,10200],"death":[1322,660972],"details":[8164,118575],"determine":[242,101799],"difficult":[16389,40361],"division":[12,142454],"doesn't":[113,181137],"effect":[16389,168401],"entire":[14883,121577],"especially":[45,201650],"evening":[1695,65499],"experience":[16,103725],"factories":[205,262296],"fair":[12,116066],"fear":[1916,34346],"fig":[11,71968],"forward":[1013,148305],"france":[1184,1380979],"fresh":[113,285406],"greek":[950,22302],"gun":[17314,145687],"hoe":[113,151466],"huge":[1013,223900],"isn't":[23661,212070],"led":[113,425561],"level":[1184,277138],"located":[950,39891],"march":[25610,50036],"match":[45,365223],"molecules":[83,44264],"northern":[76703,11694],"nose":[45,263168],"office":[16,241122],"opposite":[708,16974],"oxygen":[861,343777],"plural":[16389,223893],"prepared":[2226,569326],"printed":[205,196450],"radio":[27455,237382],"repeated":[520,49763],"rope":[501,41864],"rose":[1154,241007],"score":[76703,3903],"seat":[514,205950],"settled":[19994,69309],"shoes":[708,152459],"shop":[12,77506],"similar":[1013,47709],"sir":[420,97542],"smell":[113,265515],"solution":[1837,290140],"southern":[76703,11808],"steel":[120,174086],"stretched":[16389,119657],"substances":[1013,23240],"suffix":[8130,473248],"sugar":[1400,974506],"tools":[74,294383],"total":[1260,335789],"track":[205,209963],"triangle":[201,24176],"truck":[2226,276259],"underline":[1013,17398],"various":[2226,475596],"view":[950,32327],"washington":[514,430071],"we'll":[45,551872],"western":[2781,83135],"win":[236,161677],"women":[514,799497],"workers":[514,276676],"wouldn't":[45,133933],"wrong":[514,840290],"word":[45,181097],"question":[514,572296],"author":[135,344666],"reader":[16,207589],"meaning":[236,87222],"mean":[11,47639],"following":[148,196756],"purpose":[3163,177004],"opinion":[1400,318318],"inform":[2600,142520],"entertain":[158,99467],"persuade":[76,285381],"detail":[205,161269],"support":[135,243038],"character":[1260,454708],"event":[1260,698453],"lesson":[16,128090],"beginning":[16,2346],"setting":[5343,27436],"title":[8164,36062],"text":[45,149486],"contents":[1184,143064],"fantasy":[1994,147824],"synonym":[135,1327097],"summary":[139,17551],"response":[113,51016],"writing":[514,673281],"reading":[25610,37163],"according":[8164,200338],"evidence":[1661,155488],"upset":[2600,1766901],"unhappy":[113,166566],"gentle":[16,51519],"patient":[514,565232],"worried":[45,282239],"tired":[12,56259],"sick":[45,389990],"angry":[514,161520],"scared":[5230,142440],"sad":[45,60913],"excited":[45,270493],"nervous":[113,273601],"boring":[8131,203071],"amazing":[141,539370],"fantastic":[1013,223203],"lively":[141,787062],"healthy":[113,171116],"usual":[12,137258],"odd":[45,192548],"weird":[8130,156650],"foolish":[11,37941],"wise":[2781,135309],"fail":[514,310522],"earn":[2226,49362],"invite":[289,15942],"argue":[19994,62736],"disagree":[1695,24318],"behave":[514,597702],"marry":[514,938705],"apology":[8131,457418],"survive":[139,67972],"protect":[55,49203],"guard":[2226,480374],"rescue":[16,187844],"escape":[54,76757],"celebrate":[1322,35950],"celebration":[19994,46629],"decide":[45,34887],"lose":[13649,34002],"hide":[76,377433],"forget":[16,249441],"share":[161,100626],"teach":[236,15384],"danger":[19994,48033],"harm":[19994,122777],"allowed":[514,311800],"spare":[19994,98777],"hardly":[37532,54148],"barely":[76,147130],"quietly":[2591,468674],"loudly":[19994,128635],"harshly":[1154,303669],"vase":[135,3050363],"rare":[135,501247],"created":[2701,8991],"vehicle":[135,563635],"hummingbird":[47961,15009],"beak":[135,2978131],"goggles":[5230,42880],"chill":[2600,2139142],"mystery":[35,100569],"puzzle":[139,380690],"screech":[2226,145625],"chores":[45,262740],"fossils":[1228,206908],"hunt":[236,1985],"animals":[289,145047],"extreme":[16389,433730],"propeller":[861,475194],"returned":[161,109971],"medium":[5000,412354],"traps":[1184,1952150],"obstacles":[1260,637747],"migrate":[2600,1898402],"predators":[55150,37087],"supplies":[2226,471200],"burrow":[2781,44953],"nits":[425,417548],"insect":[12,42868],"ideas":[141,445383],"thoughts":[205,574910],"clump":[2226,484760],"signed":[76,40608],"contest":[24737,143363],"collection":[1154,41108],"bench":[2701,60124],"sprout":[420,50497],"dribble":[25660,689295],"skull":[139,404577],"connected":[325,209300],"pigment":[47961,46676],"digestive":[36,230519],"hearing":[1934,18194],"donate":[28966,146046],"attraction":[514,954957],"creep":[10339,297918],"sandwich":[12,106337],"huff":[7439,84132],"puff":[17034,204919],"turkey":[46,151868],"twins":[16,149229],"identical":[10339,182512],"lioness":[3526,350235],"sap":[1322,72926],"maple":[45,217494],"tracks":[2097,115168],"squeal":[19994,30774],"fangs":[47961,362668],"bite":[236,171212],"continent":[244,96720],"borders":[25610,21448],"athlete":[113,425005],"bilingual":[12629,407562],"barber":[1184,432034],"customer":[2591,308080],"parades":[41288,229982],"blues":[289,116151],"landform":[55150,2065],"downtown":[2005,381085],"delta":[1322,239380],"thrust":[74,88601],"buggies":[45,490899],"sculpture":[11639,89069],"audience":[94,29182],"tour":[950,168951],"festival":[135,342210],"ancient":[1934,16403],"canyons":[1322,655166],"trail":[236,55438],"adventure":[16,65838],"valves":[103,337449],"sundial":[1154,68989],"endangered":[24737,74955],"herds":[205,57178],"maze":[1934,31783],"glanced":[113,46884],"heave":[950,203562],"lift":[236,198237],"stroked":[23661,172450],"helmets":[135,761076],"cartilage":[139,59021],"tablet":[146,247503],"glucose":[288,248088],"grocer":[501,36408],"moist":[2600,973510],"damp":[2600,1346576],"mango":[2226,155556],"thrift":[1322,269205],"limbs":[1013,91841],"factory":[420,111753],"marsupial":[1228,794875],"sheds":[3163,197759],"creature":[113,372663],"muscle":[47961,343774],"mountain":[236,47847],"path":[1260,949384],"bridge":[45,41086],"museum":[479,304986],"beach":[27455,38343],"woods":[45,434278],"forests":[25610,48251],"season":[10339,35455],"leaves":[205,392899],"plants":[1013,97260],"zoo":[1154,40975],"mammals":[10339,185488],"shark":[27455,220963],"giant":[24737,31623],"owl":[19994,34245],"fur":[11,33498],"tail":[16,212665],"teeth":[19994,114648],"breathe":[236,111750],"chew":[2005,350843],"alive":[12,113071],"wet":[54,84240],"pet":[16,110574],"prey":[3163,75913],"frozen":[710,143242],"hibernate":[3163,293149],"hunter":[236,90612],"snakes":[1154,68186],"feathers":[19994,109074],"taste":[420,47251],"meal":[103,222776],"rainbow":[76703,9238],"year":[514,59556],"bike":[17314,238951],"baseball":[2005,59180],"football":[47961,69095],"parents":[236,8982],"kids":[17314,153421],"dad":[950,189854],"mom":[950,53950],"arm":[11,39683],"breakfast":[289,283338],"monster":[12,114195],"popular":[479,247789],"trick":[1661,39285],"biggest":[2005,157318],"nice":[420,118754],"station":[16389,427504],"nurse":[23661,9782],"pocket":[420,59461],"gift":[21,118086],"market":[14883,139157],"ladder":[55,184098],"mouse":[19994,108600],"choice":[11,104319],"swimming":[8164,182579]}
@@ -1708,8 +1851,7 @@ function speak(line=false){
  const w=current()
  if(!window.speechSynthesis){$('#notice').textContent='Speech is unavailable. Try Safari or Chrome.';return}
  speechSynthesis.cancel()
- const cue=extension.has(db[w].id)||['I','a','one','two','to','too','their','there','write','right','by','buy','for','four','no','know','see','our','here','its','your','are','be','new','ate','eight','where','which','would','blue','read','live','use','does','the','red','made','some','in','not','so','or','pull','you','we','my','him'].includes(w)
- readAloud(line?sentence(w):state.stage===1&&!preview&&cue?(sentence(w))+' ... '+(w==='read'?'reed':w):w==='a'?'A':w==='read'?'reed':w,line)
+ readAloud(line?sentence(w):w==='a'?'A':w==='read'?'reed':w,line)
 }
 function readAloud(text,line=false){
  if(!window.speechSynthesis){$('#notice').textContent='Audio unavailable.';return}
@@ -1791,31 +1933,23 @@ function grammar(){
  if(!item){main.innerHTML+='<article><h2>Well done!</h2><p>Choose another tense above.</p></article>';return}
  const [k,base,answer,line,b]=item
  g.id=id(item)
- const blank=line.replace(new RegExp('\\b'+answer+'\\b','i'),'______')
  const [author,title]=sources[b]
- main.innerHTML+='<article><div class="label">Use the '+topics[k].toLowerCase()+' form of “'+base+'”</div><blockquote style="margin-top:24px">'+blank+'</blockquote><p class="credit">'+author+' · <i>'+title+'</i></p><button class="listen" onclick="hearGrammar()">'+icon+' Listen</button><input class="entry answer" placeholder="Type here" aria-label="Verb form" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><div class="feedback" role="status"></div></article><div class="actions"><small>'+(pool.length-ready.length)+' / '+pool.length+' mastered</small><button class="secondary" onclick="grammarNext(true)">I don’t know</button><button class="primary" onclick="grammarNext()">Check</button></div>'
- if(g.pending!==undefined){
-   $('.answer').readOnly=true
-   $('.answer').value=answer
-   $('.feedback').innerHTML=(g.pending?'Correct! ':'')+line+'<br><small>'+tips[k]+'</small>'
-   $('.secondary').disabled=true
-   $('.primary').textContent='Continue →'
- }
- $('.answer').focus();save()
+ main.innerHTML+='<small>'+(pool.length-ready.length)+' / '+pool.length+' mastered</small><article>'+promptTitle(g,'Use the '+topics[k].toLowerCase()+' form of “'+base+'”')+'<blockquote class="fill">'+inlineText(line,answer,g)+'</blockquote><p class="credit">'+author+' · <i>'+title+'</i></p><button class="listen" onclick="hearGrammar()">'+icon+' Listen</button>'+(g.pending!==undefined?'<p><small>'+tips[k]+'</small></p>':'')+'</article>'+controls(g,'grammarNext')
+ clock(g,grammarNext);save()
 }
 function grammarQuestion(){
  return grammarItems.find(x=>x[4]+'-'+x[5]+'-'+x[1]===state.grammar.id)
 }
 function topic(i){
  const g=state.grammar
- g.topic=i;delete g.id;delete g.pending;save();render()
+ g.topic=i;clearEntry(g);delete g.id;delete g.pending;save();render()
 }
 function grammarNext(show=false){
  const g=state.grammar,q=grammarQuestion()
  if(!q)return
- if(g.pending!==undefined){delete g.pending;delete g.id;save();render();return}
- const value=norm($('.answer').value).replace(/ +/g,' ')
- if(!show&&!value)return
+ if(g.pending!==undefined){clearEntry(g);delete g.pending;delete g.id;save();render();return}
+ const value=submitEntry(g,show)
+ if(value===null)return
  g.pending=!show&&value===q[2]
  const item=g.scores[g.id]??={value:0}
  item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
@@ -1856,11 +1990,16 @@ function loadVoices(){
  if(field.selectedIndex<0)field.selectedIndex=0
 }
 window.speechSynthesis?.addEventListener?.('voiceschanged',loadVoices)
+function setEncouragement(value){state.encouragement=value;save()}
+function encouragementSetting(){
+ return '<label class="encourage">Encouragement <input type="checkbox" role="switch" '+(state.encouragement!==false?'checked':'')+' onchange="setEncouragement(this.checked)"></label>'
+}
 function audioSettings(){
  return '<div class="units"><label for="voices">Voice</label><select id="voices" onchange="state.voice=this.value;save();previewVoice()"></select><button onclick="previewVoice()">Listen</button></div><div class="units"><label for="speed">Speed</label><select id="speed" onchange="state.rate=Number(this.value);save();previewVoice()">'+[[.65,'Slow'],[.8,'Gentle'],[1,'Normal']].map(([r,t])=>'<option value="'+r+'" '+(r===(state.rate??.8)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'
 }
 function previewVoice(){readAloud('Which do you like best?',true)}
 function render(play=false){
+ stopClock()
  window.speechSynthesis?.cancel();$('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
  $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
@@ -1869,22 +2008,20 @@ function render(play=false){
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
- main.innerHTML='<h2>Progress</h2>'+audioSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Mastery · 70% spelling, 30% sentence completion</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
+ main.innerHTML='<h2>Progress</h2>'+encouragementSetting()+audioSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Spell the missing word in each sentence to build mastery.</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
  if(page!=='Practice'){
  main.innerHTML=browseMenu()+readingMenu()+'<h2>'+page+'</h2>'+notes()+'<div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
  if(!state.queue.length)start()
  const w=current(),s=state.stage
  if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
  state.records[db[w].id]??={};state.records[db[w].id].seen=true;save()
- const line=sentence(w).replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'______')
- const task=s===1?'<button class="audio big" onclick="speak()" aria-label="Play word">'+icon+'</button><h2>Spell the last word you hear.</h2>':'<blockquote style="margin-top:38px">'+line+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>'
- main.innerHTML=menu()+'<div class="row"><h2>'+unitName().split(' · ')[1]+'</h2><small>Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+['Learn','Spell','Complete'].map((x,j)=>{const i=j;return '<b class="'+(s===i?'on':'')+'"><i>'+(j+1)+'</i>'+x+'</b>'}).join('<em></em>')+'</div><article><div class="label">'+['Word & meaning','Listen and write','Fill in the blank'][s]+'</div>'+(s?task+'<input class="entry answer" aria-label="Your answer" placeholder="Type here" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="feedback" role="status"></div>':card(w))+'</article><div class="actions"><button class="secondary" onclick="other()">'+(s?"I don’t know":'Skip to spelling' )+'</button><button class="primary" onclick="next()">'+(s?'Check':state.pos===state.queue.length-1?'Start spelling →':'Next word →')+'</button></div>'
- if(s&&state.pending!==undefined){
-   passed=state.pending;checked=true
-   if(passed)$('.answer').value=w
-   feedback(w)
- }
- if(s)$('.answer').focus()
+ const review=courseOf(w)!==unitName()||(attempted(w)&&state.pending===undefined)
+ const task=s?promptTitle(state,'Fill in the blank')+meaning(w)+'<blockquote class="fill">'+inlineText(sentence(w),w,state)+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>':'<div class="label">Word &amp; meaning</div>'+card(w)
+ const actions=s?controls(state,'practiceAnswer'):'<div class="actions"><button class="secondary" onclick="other()">Go to blanks</button><button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
+ const steps=['Learn','Complete'].map((x,i)=>'<b class="'+(Boolean(s)===Boolean(i)?'on':'')+'"><i>'+(i+1)+'</i>'+x+'</b>').join('<em></em>')
+ main.innerHTML=menu()+'<div class="row"><h2>'+unitName().split(' · ')[1]+'</h2><small>'+(review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
+ checked=state.pending!==undefined
+ if(s)clock(state,check)
  if(!checked&&(play||s))speak(s===2)
 }
 function go(p){if(p!==page){browseUnit='';readingFilter=''}page=p;preview='';checked=false;filter='All';render(p==='Level Check')}
@@ -1903,45 +2040,42 @@ function list(q){
 function add(){
  const w=preview
  if(courseOf(w)!==unitName())choose(courseOf(w))
- delete state.pending
+ delete state.pending;clearEntry(state)
  state.records[db[w].id]={...rec(w),done:false,streak:0}
  state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
  state.stage=state.pos=0;go('Practice');speak()
 }
 function other(){
- if(!state.stage){state.pos=0;state.stage=1;render(true)}
- else if(!checked)check(true)
+ if(!state.stage){state.pos=0;state.stage=2;save();render(true)}
 }
-function check(show){
- const w=current(),r=state.records[db[w].id],input=$('.answer')
- if(!show&&!input.value.trim()){input.focus();return}
- const written=norm(input.value).replace(/ +/g,' ')
-
- passed=!show&&(written===norm(w)||written===variants[w])
- updateSkill(r,state.stage===1?'spelling':'context',passed)
- if(!passed)r.done=false
- if(!passed){r.miss=(r.miss||0)+1;r.streak=0;r.failed=state.round;r.due=state.round+1}
- if(state.stage===1)r.spelled=passed?state.round:-1
- checked=true;state.pending=passed;feedback(w);save()
+function practiceAnswer(skip=false){
+ if(state.pending!==undefined)next()
+ else check(skip)
 }
-function feedback(w){
- $('.answer').readOnly=true
- $('.feedback').innerHTML=passed?'<b style="color:var(--green)">Correct · '+w+'</b>':'<b>'+w+'</b>'+(spellingParts[w]?' &nbsp; '+spellingParts[w]:'')+'<br>'+sentence(w)
- $('.primary').textContent='Continue →';$('.secondary').disabled=true
+function check(show=false){
+ if(state.stage!==2||state.pending!==undefined)return
+ const w=current(),r=state.records[db[w].id]
+ const written=submitEntry(state,show)
+ if(written===null)return
+ const ok=!show&&!!written&&(written===norm(w)||written===variants[w])
+ // One unaided completion now supplies both spelling and contextual evidence.
+ updateSkill(r,'spelling',ok)
+ updateSkill(r,'context',ok)
+ r.attempted=true
+ r.streak=ok?(r.streak||0)+1:0
+ r.done=ok&&r.mastery>=.84&&r.spelling>=.8&&r.context>=.8
+ if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
+ r.due=state.round+(ok?2:1)
+ state.pending=ok
+ save();render()
 }
 function next(){
  if(!current())return
- if(state.stage&&!checked)return check(false)
- delete state.pending
-
- const w=current(),r=state.records[db[w].id]
- if(state.stage===2&&passed&&r.spelled===state.round&&r.failed!==state.round){
- r.streak=(r.streak||0)+1;r.done=r.mastery>=.84&&r.spelling>=.8&&r.context>=.8;r.due=state.round+2
- }
- checked=false
+ if(state.stage&&state.pending===undefined)return check(false)
+ delete state.pending;clearEntry(state);checked=false
  if(++state.pos===state.queue.length){
- state.pos=0
- if(++state.stage===3){state.round++;start()}
+   if(state.stage===2)return endRound()
+   state.pos=0;state.stage=2
  }
  save();render(true)
 }
