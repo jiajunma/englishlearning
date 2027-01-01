@@ -11,7 +11,7 @@ function open(store,src=html){
  const document={querySelector(s){return nodes[s]??={value:"",style:{setProperty(k,v){this[k]=v}},focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {dayKey,sumGames,dailyReport,changeHistory,cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
@@ -846,3 +846,72 @@ assert.equal(recalculated.displayScore('mystery'),'0.34')
 assert.equal(recalculated.rec('mystery').wordBase,.33)
 assert.deepEqual(recalculated.rec('mystery').letters.positions,[1,2])
 console.log('PASS: length-weighted credit, cumulative rounding, punctuation, old save recalculation')
+
+const journalStore={}
+now=new Date(2027,1,5,23,59,50).getTime()
+Date.now=()=>now
+try{
+ let journal=open(journalStore)
+ journal.studyEvent();journal.other()
+ now+=5000
+ journal.answer()
+ const day1=journal.dayKey(now)
+ assert.equal(journal.state.days[day1].learning.newWords,1)
+ assert.equal(journal.state.days[day1].learning.correct,1)
+ now+=10000
+ const day2=journal.dayKey(now)
+ journal.answer(false)
+ journal.go('Grammar')
+ journal.fill(journal.grammarQuestion()[2]);journal.grammarNext()
+ journal.go('Level Check');journal.beginCheck()
+ journal.fill(journal.levelWord());journal.levelAnswer()
+ journal.go('Progress')
+ const day=journal.state.days[day2]
+ assert.equal(journal.state.days[day1].studyMs,10000)
+ assert.equal(day.studyMs,5000)
+ assert.equal(day.learning.newWords,1)
+ assert.equal(day.learning.correct,0)
+ assert.equal(day.learning.grammarCorrect,1)
+ assert.equal(day.learning.checkCorrect,1)
+ assert.equal(day.answers,3)
+ assert(journal.main.innerHTML.includes('Daily progress'))
+ assert(journal.main.innerHTML.includes('By difficulty'))
+ assert(journal.main.innerHTML.includes(day1))
+ journal.changeHistory(day1)
+ assert(!journal.node('#daily').innerHTML.includes('<th scope="row">'+day2))
+ journal.go('Word Game');journal.changeSpeed('Super Easy')
+ function advanceDayGame(ms){for(let t=0;t<ms;t+=50){now+=50;journal.gameStep()}}
+ function clearCurrent(){
+   const block=journal.state.dropGame.blocks[0]
+   journal.hitLetter(block.id[block.gap])
+ }
+ advanceDayGame(1000)
+ journal.toggleGame()
+ advanceDayGame(20000)
+ journal.toggleGame()
+ const currentBlock=journal.state.dropGame.blocks[0]
+ journal.hitLetter(currentBlock.id[currentBlock.gap]==='x'?'z':'x')
+ for(let i=0;i<10;i++){clearCurrent();if(i!==9)advanceDayGame(1000)}
+ const saved=day.games['Super Easy']
+ assert.equal(saved.cleared,10)
+ assert.equal(saved.time,10000)
+ assert.equal(saved.errors,1)
+ assert.equal(saved.won,1)
+ journal=open(journalStore)
+ journal.go('Word Game');journal.go('Progress')
+ assert.equal(journal.state.days[day2].games['Super Easy'].won,1)
+ journal.go('Word Game');journal.changeSpeed('Hard')
+ advanceDayGame(40000)
+ const all=journal.sumGames([journal.state.days[day2]])
+ assert.equal(all.won,1)
+ assert.equal(all.lost,1)
+ assert.equal(all.missed,5)
+ assert.equal(all.cleared,10)
+ assert.equal(all.errors,1)
+ journal.go('Practice')
+ journal.state.records[journal.db[journal.current()].id]={attempted:true,streak:2,mastery:.67}
+ journal.answer()
+ assert.equal(journal.state.days[day2].learning.mastered,1)
+ assert.equal(journal.state.days[day2].learning.reviews,1)
+}finally{Date.now=realNow}
+console.log('PASS: local dates, active time, daily first tries, mastery, game outcomes, paused time and reload')

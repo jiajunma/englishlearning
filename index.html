@@ -155,6 +155,17 @@ main:has(.dropGame){max-width:960px}
 @media(prefers-reduced-motion:reduce){.fallingWord{transition:none}}
 .letterStats{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:16px;font-variant-numeric:tabular-nums}
 .study td:first-child{text-align:left}
+.tableScroll{overflow-x:auto;max-width:100%}
+.tableScroll table{white-space:nowrap;font-size:15px}
+.tableScroll th,.tableScroll td{padding:10px 8px}
+.tableScroll th:first-child{position:sticky;left:0;background:#fbf8ed;border-right:1px solid var(--line)}
+.tableScroll tbody th{font-weight:500}
+#daily h3{font-size:19px;color:#285491;margin:22px 0 6px}
+#daily{padding-bottom:16px;border-bottom:2px solid var(--line);margin-bottom:24px}
+.rangeEnd{display:flex;align-items:center;gap:10px;font-size:16px;margin-top:10px}
+.rangeEnd input{padding:6px 8px;background:#fffefa;border:1px solid var(--line);border-radius:4px}
+.historyHeader button{color:#285491;font-size:16px}
+main:has(#daily){max-width:960px}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -1530,7 +1541,7 @@ function letterReport(){
    if(!stats)continue
    cleared+=stats.cleared;missed+=stats.missed;played++
  }
- return '<section class="study"><h2>Word Game</h2><table><thead><tr><th>Words played</th><th>Cleared</th><th>Missed</th></tr></thead><tbody><tr><td>'+played+'</td><td>'+cleared+'</td><td>'+missed+'</td></tr></tbody></table><details><summary>How letter points work</summary><p>Your bonus is shared across the letters in each word. Cover 2 of 4 letters to earn half the bonus. Each position counts once. Spaces and apostrophes do not count. We round the total to two decimal places.</p><p>The full bonus is at most 0.05 or 10% of your whole-word score, whichever is lower. It cannot raise your score above 0.80.</p><p>Missing a falling word removes credit for that position. The next full-word answer replaces the bonus. Only three correct whole-word answers in a row earn mastery.</p></details></section>'
+ return '<section class="study"><h2>Word Game · all time</h2><table><thead><tr><th>Words played</th><th>Cleared</th><th>Missed</th></tr></thead><tbody><tr><td>'+played+'</td><td>'+cleared+'</td><td>'+missed+'</td></tr></tbody></table><details><summary>How letter points work</summary><p>Your bonus is shared across the letters in each word. Cover 2 of 4 letters to earn half the bonus. Each position counts once. Spaces and apostrophes do not count. We round the total to two decimal places.</p><p>The full bonus is at most 0.05 or 10% of your whole-word score, whichever is lower. It cannot raise your score above 0.80.</p><p>Missing a falling word removes credit for that position. The next full-word answer replaces the bonus. Only three correct whole-word answers in a row earn mastery.</p></details></section>'
 }
 function grade(r,ok){
  // Work in hundredths. Close an equal share of the remaining gap on each success.
@@ -1562,6 +1573,11 @@ function decode(raw){
    for(const [date,d] of Object.entries(data.days)){
      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!d||!['active','visible','answers','timeouts','responseMs','pace'].every(k=>Number.isFinite(d[k])&&d[k]>=0)||
         d.active>d.visible||d.pace>d.answers||d.timeouts>d.answers)throw Error('Invalid study day')
+     if(d.studyMs!==undefined&&!valid(d.studyMs))throw Error('Invalid study time')
+     if(d.learning&&!['newWords','reviews','mastered','correct','grammar','grammarCorrect','checks','checkCorrect'].every(k=>valid(d.learning[k])))throw Error('Invalid learning counts')
+     if(d.games)for(const g of Object.values(d.games)){
+       if(!g||!Object.keys(gameCounts()).every(k=>valid(g[k])))throw Error('Invalid game counts')
+     }
    }
  }
  if(data.sessions!==undefined){
@@ -1759,7 +1775,10 @@ function trackTime(now=Date.now()){
    const end=Math.min(until,tomorrow.getTime())
    const day=dayAt(lastTick)
    day.visible+=end-lastTick
-   day.active+=Math.max(0,Math.min(lastActivity+60000,end)-lastTick)
+   const active=Math.max(0,Math.min(lastActivity+60000,end)-lastTick)
+   day.active+=active
+   if(page==='Word Game')gameDay(day).time+=active
+   else day.studyMs=(day.studyMs??0)+active
    lastTick=end;changed=true
  }
  if(now>=lastActivity+LIMIT||now<lastTick)lastActivity=null
@@ -1772,6 +1791,7 @@ function pauseStudy(){
 }
 function studyEvent(){
  if(document.hidden||page==='Progress'||document.hasFocus?.()===false)return
+ if(page==='Word Game'&&(gamePaused||!state.dropGame||gameEnded(state.dropGame)))return
  const now=Date.now()
  trackTime(now)
  lastActivity=lastTick=now
@@ -1805,13 +1825,90 @@ function duration(ms){
  const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60
  return h?h+'h '+m+'m':m+'m '+seconds%60+'s'
 }
+// Daily counters use the local date of each result. No word lists or keystrokes are logged.
+function dailyLearning(d){
+ return d.learning??={newWords:0,reviews:0,mastered:0,correct:0,grammar:0,grammarCorrect:0,checks:0,checkCorrect:0}
+}
+function recordLearning(owner,ok,mastered=false){
+ const d=dailyLearning(dayAt(Date.now()))
+ if(owner===state){
+   d[state.newWord?'newWords':'reviews']++
+   if(ok)d.correct++
+   if(mastered)d.mastered++
+ }else if(owner===state.grammar){
+   d.grammar++
+   if(ok)d.grammarCorrect++
+ }else if(owner===state.level){
+   d.checks++
+   if(ok)d.checkCorrect++
+ }
+}
+function gameCounts(){
+ return {time:0,won:0,lost:0,cleared:0,missed:0,errors:0}
+}
+function gameDay(day=dayAt(Date.now())){
+ day.games??={}
+ return day.games[dropSpeed()]??=gameCounts()
+}
+function sumGames(days,mode){
+ const total=gameCounts()
+ for(const day of days)for(const [name,g] of Object.entries(day?.games??{})){
+   if(!mode||mode===name)for(const k of Object.keys(total))total[k]+=g[k]
+ }
+ return total
+}
+function countEnd(game){
+ if(gameEnded(game))gameDay()[game.missed>=LIVES?'lost':'won']++
+}
+const ratio=(a,b)=>b?Math.round(100*a/b)+'%':'—'
+function historyTable(headers,rows){
+ return '<div class="tableScroll" tabindex="0"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(([name,...cells])=>'<tr><th scope="row">'+name+'</th>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
+let historyEnd=''
+function changeHistory(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value>dayKey(Date.now()))return
+ historyEnd=value
+ $('#daily').innerHTML=dailyReport()
+}
+function dailyReport(){
+ const today=dayKey(Date.now())
+ const end=historyEnd||today
+ const cursor=new Date(end+'T12:00:00')
+ const dates=Array.from({length:7},()=>{
+   const key=dayKey(cursor)
+   cursor.setDate(cursor.getDate()-1)
+   return key
+ })
+ const days=dates.map(date=>state.days?.[date])
+ const studyRows=days.map((d,i)=>{
+   const l=d?.learning
+   const attempts=l?l.newWords+l.reviews:0
+   const time=d?.studyMs
+   return [dates[i],time===undefined?'—':duration(time),l?.newWords??'—',l?.reviews??'—',l?.mastered??'—',
+     l?ratio(l.correct,attempts):'—',l?.grammar?l.grammarCorrect+'/'+l.grammar:'—',l?.checks?l.checkCorrect+'/'+l.checks:'—']
+ })
+ const gameRow=(label,g)=>[label,duration(g.time),g.won+g.lost,g.won,g.lost,g.cleared,g.missed,g.errors,ratio(g.cleared,g.cleared+g.missed)]
+ const playRows=days.map((d,i)=>d?.games?gameRow(dates[i],sumGames([d])):[dates[i],...Array(8).fill('—')])
+ const gameHeaders=['Time','Rounds','Won','Lost','Cleared','Missed','Wrong keys','Clear rate']
+ const byMode=Object.keys(speeds).map(mode=>gameRow(mode,sumGames(days,mode)))
+ const all=sumGames(days)
+ return '<div class="row historyHeader"><h2>Daily progress</h2><button onclick="historyEnd=String();changeHistory(dayKey(Date.now()))">Today</button></div>'+
+ '<label class="rangeEnd">7 days ending <input type="date" max="'+today+'" value="'+end+'" onchange="changeHistory(this.value)"></label>'+
+ '<h3>Learning</h3>'+historyTable(['Date','Time','New','Reviews','Mastered','First try','Grammar','Level Check'],studyRows)+
+ '<p>New and Reviews count full-word attempts. Mastered counts words reaching 1.00. First try is spelling accuracy. Grammar and Level Check show correct answers out of attempts. Retries do not count.</p>'+
+ '<h3>Word Game</h3>'+historyTable(['Date',...gameHeaders],playRows)+
+ '<p>Rounds count when they end. Clear rate is the share of resolved words you cleared before they landed.</p>'+
+ '<h3>By difficulty · 7 days</h3>'+historyTable(['Level',...gameHeaders],[...byMode,gameRow('Total',all)])+
+ '<p>— means no recorded data. Earlier totals are kept below. All dates use your device’s local time.</p>'
+}
 function studyReport(){
  const rows=[[1,'Today'],[7,'Last 7 days'],[0,'All time']].map(([n,name])=>{
    const r=rollup(n)
    return '<tr><th>'+name+'</th><td>'+duration(r.active)+'</td><td>'+r.answers+'</td><td>'+(r.focus===null?'—':r.focus+'%')+'</td></tr>'
  }).join('')
  const week=rollup(7)
- return '<section class="study"><h2>Study time</h2><table><thead><tr><th>Period</th><th>Active</th><th>Answers</th><th>Focus*</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ return '<section class="study"><h2>Total activity</h2><table><thead><tr><th>Period</th><th>Active</th><th>Answers</th><th>Focus*</th></tr></thead><tbody>'+rows+'</tbody></table>'+
  (week.answers?'<p>Last 7 days · '+(week.responseMs/week.answers/1000).toFixed(1)+'s per answer · '+week.timeouts+' timed out</p>':'')+
  '<details><summary>* How focus is estimated</summary><p>This is a rough activity estimate. It cannot measure attention. It appears after 5 answers and 30 seconds of study.</p><p>70% comes from active time while studying on screen. Time starts with an interaction, pauses after 60 seconds of inactivity and stops when you leave. A break counts against the estimate for at most 2 more minutes.</p><p>30% comes from response time. The first minute gets full credit, then credit falls to zero at 3 minutes. A timeout earns zero. Accuracy does not affect focus.</p></details></section>'
 }
@@ -2022,7 +2119,10 @@ function levelAnswer(skip=false){
    if(value===null)return
    l.fallTime=elapsed
    l.pending=!skip&&value===norm(w)
-   if(!l.retry&&fallingEnabled())gradeHealth(l)
+   if(!l.retry){
+     recordLearning(l,l.pending)
+     if(fallingEnabled())gradeHealth(l)
+   }
  }else{
    if(retryQuestion(l))return
    if(l.pending&&!l.retry){if(l.phase===1)l.right.push(w);else l.confirmed++}
@@ -2356,6 +2456,7 @@ function grammarNext(show=false){
  if(value===null)return
  g.pending=!show&&value===q[2]
  if(!g.retry){
+   recordLearning(g,g.pending)
    const item=g.scores[g.id]??={value:0}
    item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
    item.due=++g.turn+(g.pending?4:2)
@@ -2498,6 +2599,7 @@ function dropSpeed(){
 }
 function changeSpeed(name){
  if(!Object.hasOwn(speeds,name))return
+ trackTime()
  if(isGentle()!==(name==='Super Easy')){
    // Keep the pressure-free board separate from the timed game.
    const previous=state.dropGame
@@ -2615,6 +2717,8 @@ function gameStep(now=Date.now()){
    g.blocks=g.blocks.filter(b=>!missed.includes(b))
    for(const block of missed)recordLetter(block,false)
    g.missed+=missed.length
+   gameDay().missed+=missed.length
+   countEnd(g)
    if(!g.blocks.length)g.wait=Math.max(g.wait,550)
    save()
    if(gameEnded(g))return finishGame()
@@ -2626,6 +2730,7 @@ function gameStep(now=Date.now()){
 }
 function toggleGame(){
  gamePaused=!gamePaused
+ if(gamePaused)pauseStudy();else studyEvent()
  lastGameTick=Date.now()
  $('#pauseGame').textContent=gamePaused?'Resume':'Pause'
  $('#gameMessage').textContent=gamePaused?'Paused':'Type a missing letter.'
@@ -2641,12 +2746,15 @@ function hitLetter(letter){
    (best<0||b.row>g.blocks[best].row)?j:best,-1)
  if(i<0){
    g.errors++
+   gameDay().errors++
    $('#gameMessage').textContent=letter.toUpperCase()+' · Try another letter.'
    save()
    return
  }
  const [solved]=g.blocks.splice(i,1)
  const gain=recordLetter(solved,true)
+ gameDay().cleared++
+ countEnd(g)
  if(isGentle())settleStack(g)
  const w=byId.get(solved.id)
  if(gameEnded(g)){
@@ -2660,7 +2768,7 @@ function hitLetter(letter){
  save()
 }
 function finishGame(){
- stopClock()
+ pauseStudy();stopClock()
  const g=state.dropGame
  window.speechSynthesis?.cancel()
  const title=g.missed>=LIVES?'Game Over':g.missed?'Round complete!':'All '+g.target+' words cleared!'
@@ -2695,6 +2803,7 @@ function wordGame(restart=false){
  }
  if(gameEnded(g))return finishGame()
  placeLanes(g)
+ studyEvent()
  if(isGentle())settleStack(g)
  const select='<select aria-label="Difficulty" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option value="'+s+'" '+(s===dropSpeed()?'selected':'')+'>'+s+' · '+speeds[s].words+'</option>').join('')+'</select>'
  const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="hitLetter(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
@@ -2721,7 +2830,7 @@ function render(play=false){
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
- main.innerHTML='<h2>Progress</h2>'+encouragementSetting()+audioSettings()+pronunciationSettings()+studyReport()+letterReport()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Three correct whole words in a row earn 1.00. A spelling miss resets the streak and keeps 35% of the whole-word score.</p><p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
+ main.innerHTML='<section class="study" id="daily">'+dailyReport()+'</section>'+studyReport()+letterReport()+'<h2>Settings</h2>'+encouragementSetting()+audioSettings()+pronunciationSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Three correct whole words in a row earn 1.00. A spelling miss resets the streak and keeps 35% of the whole-word score.</p><p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
  if(page!=='Practice'){
  main.innerHTML=browseMenu()+readingMenu()+'<h2>'+page+'</h2>'+notes()+'<div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div>'+wordTools();$('#lookup').value=queryText;list(queryText);return}
  if(!state.queue.length)start()
@@ -2738,7 +2847,7 @@ function render(play=false){
  if(!checked&&s)speak(true)
  else if(!s)introduce()
 }
-function go(p){if(p==='Progress')pauseStudy();if(p!==page){browseUnit='';readingFilter='';queryText='';filter='All'}page=p;preview='';checked=false;render(p==='Level Check')}
+function go(p){if(p!==page)pauseStudy();if(p!==page){browseUnit='';readingFilter='';queryText='';filter='All'}page=p;preview='';checked=false;render(p==='Level Check');studyEvent()}
 function list(q){
  queryText=q
  const panel=$('.notes')
@@ -2777,7 +2886,9 @@ function check(show=false){
  // A retry follows a revealed correction, so it cannot earn an independent success.
  if(!state.retry){
    state.newWord=!state.reviewTail&&!attempted(w)
+   const wasDone=r.done
    grade(r,ok)
+   recordLearning(state,ok,!wasDone&&r.done)
    if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
    r.due=state.round+(ok?2:1)
  }
