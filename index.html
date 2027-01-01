@@ -1490,12 +1490,18 @@ const score=r=>r.done?1:(r.mastery??0)
 const displayScore=w=>score(rec(w)).toFixed(2)
 // Keep the whole-word baseline separate so game credit can never compound.
 const basePoints=r=>Math.round(100*(r.done?1:(r.wordBase??r.mastery??0)))
-function gameBonus(r){
+function gameBonus(r,word){
+ const covered=r.letters?.positions.length??0
+ if(!covered)return 0
+ const length=letterChoices(word).length
  const base=basePoints(r)
- return Math.max(0,Math.min(r.letters?.positions.length??0,5,Math.floor(base/10),80-base))
+ const budget=Math.max(0,Math.min(5,Math.floor(base/10),80-base))
+ // Round the cumulative fraction only. Even sub-cent answers count toward the next point.
+ return length?Math.round(budget*Math.min(covered,length)/length):0
 }
 function recordLetter(block,cleared){
- const r=state.records[block.id]
+ const r=state.records[block.id],word=byId.get(block.id)
+ if(!word||!letterChoices(word).includes(block.gap))return 0
  if(!r||r.done||score(r)<=0||score(r)>=1)return 0
  const before=Math.round(score(r)*100)
  const stats=r.letters??={cleared:0,missed:0,positions:[]}
@@ -1508,14 +1514,14 @@ function recordLetter(block,cleared){
    // A landing withdraws only evidence for this gap, not spelling credit.
    stats.positions=stats.positions.filter(n=>n!==block.gap)
  }
- const points=basePoints(r)+gameBonus(r)
+ const points=basePoints(r)+gameBonus(r,word)
  r.mastery=points/100
  return points-before
 }
 function letterBreakdown(w){
  const r=rec(w),stats=r.letters
  if(!stats)return ''
- return '<div class="letterStats"><b>Whole word '+(basePoints(r)/100).toFixed(2)+' + letters '+(gameBonus(r)/100).toFixed(2)+' = '+displayScore(w)+'</b><br>Word Game · '+stats.cleared+' cleared · '+stats.missed+' missed</div>'
+ return '<div class="letterStats"><b>Whole word '+(basePoints(r)/100).toFixed(2)+' + letters '+(gameBonus(r,w)/100).toFixed(2)+' = '+displayScore(w)+'</b><br>Letters covered · '+stats.positions.length+' / '+letterChoices(w).length+'<br>Word Game · '+stats.cleared+' cleared · '+stats.missed+' missed</div>'
 }
 function letterReport(){
  let cleared=0,missed=0,played=0
@@ -1524,7 +1530,7 @@ function letterReport(){
    if(!stats)continue
    cleared+=stats.cleared;missed+=stats.missed;played++
  }
- return '<section class="study"><h2>Word Game</h2><table><thead><tr><th>Words played</th><th>Cleared</th><th>Missed</th></tr></thead><tbody><tr><td>'+played+'</td><td>'+cleared+'</td><td>'+missed+'</td></tr></tbody></table><details><summary>How letter points work</summary><p>Each different missing position earns up to 0.01. The bonus is capped at 0.05 or 10% of your whole-word score, whichever is lower. It cannot raise your score above 0.80.</p><p>Missing a falling word removes credit for that position. The next full-word answer replaces the bonus. Only three correct whole-word answers in a row earn mastery.</p></details></section>'
+ return '<section class="study"><h2>Word Game</h2><table><thead><tr><th>Words played</th><th>Cleared</th><th>Missed</th></tr></thead><tbody><tr><td>'+played+'</td><td>'+cleared+'</td><td>'+missed+'</td></tr></tbody></table><details><summary>How letter points work</summary><p>Your bonus is shared across the letters in each word. Cover 2 of 4 letters to earn half the bonus. Each position counts once. Spaces and apostrophes do not count. We round the total to two decimal places.</p><p>The full bonus is at most 0.05 or 10% of your whole-word score, whichever is lower. It cannot raise your score above 0.80.</p><p>Missing a falling word removes credit for that position. The next full-word answer replaces the bonus. Only three correct whole-word answers in a row earn mastery.</p></details></section>'
 }
 function grade(r,ok){
  // Work in hundredths. Close an equal share of the remaining gap on each success.
@@ -1593,9 +1599,9 @@ function decode(raw){
      if(!stats||!valid(stats.cleared)||!valid(stats.missed)||!Array.isArray(stats.positions)||
         !Number.isFinite(r.wordBase??r.mastery)||(r.wordBase??0)<0||(r.wordBase??0)>1)throw Error('Invalid game history')
      stats.positions=[...new Set(stats.positions.filter(n=>valid(n)&&(!w||/[a-z]/i.test(w[n]??''))))]
-     if(!r.done&&r.wordBase!==undefined){
+     if(w&&!r.done&&r.wordBase!==undefined){
        r.wordBase=Math.min(.99,basePoints(r)/100)
-       r.mastery=(basePoints(r)+gameBonus(r))/100
+       r.mastery=(basePoints(r)+gameBonus(r,w))/100
      }
    }else delete r.wordBase
    records[recordId]=r
@@ -2648,7 +2654,7 @@ function hitLetter(letter){
    if(state.encouragement!==false)readAloud('Congratulations!',false,'praise')
    return
  }
- $('#gameMessage').textContent=(state.encouragement===false?'Correct! ':'✿ Well done! ')+w+(gain>0?'  +0.01':'')
+ $('#gameMessage').textContent=(state.encouragement===false?'Correct! ':'✿ Well done! ')+w+' · '+rec(w).letters.positions.length+'/'+letterChoices(w).length+' letters'+(gain>0?'  +'+(gain/100).toFixed(2):'')
  if(!g.blocks.length)g.wait=Math.min(g.wait,1000)
  paintBoard()
  save()
