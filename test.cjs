@@ -4,15 +4,18 @@ const html = require('node:fs').readFileSync(__dirname+'/index.html','utf8')
 const key='wordwell.progress'
 const audio=[],utterances=[]
 function open(store,src=html){
- let timer=null
+ let timer=null,automatic=null
  const speech={cancel(){},speak(u){audio.push(u.text);utterances.push(u)}}
  function Utterance(text){this.text=text}
  const nodes={'#words':{textContent:src.split('text/plain">')[1].split('</script>')[0]}}
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
-   sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){if(state.stage){$('.answer').value=ok?current():'???';next()}next()}}`)(document,{speechSynthesis:speech,tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
+  `return {advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+   sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
+    if(!state.stage)return next()
+    for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
+   }}`)(document,{speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;return 2},clearTimeout(){automatic=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
 }
 const store={}
 let app=open(store)
@@ -41,7 +44,8 @@ for(let i=0;i<37;i++){
  const w=app.levelWord()
  assert(app.main.innerHTML.includes('inlineWord'))
  assert(!app.main.innerHTML.includes('class="sketch"'))
- app.fill(i<3||i===20?'???':w);app.levelAnswer();app.levelAnswer()
+ const fail=i<3||i===20
+ for(let j=0;j<(fail?3:1);j++){app.fill(fail?'???':w);app.levelAnswer();app.levelAnswer()}
 }
 assert.equal(app.state.level.phase,3)
 assert.equal(app.state.level.right.length,17)
@@ -82,7 +86,7 @@ for(const raw of ['{', '{"version":99}']){
 }
 const paused={}
 app=open(paused);for(let i=0;i<5;i++)app.answer();app.checkOnly()
-app=open(paused);app.resume()
+app=open(paused);app.resume();app.answer()
 assert.equal(app.state.pos,1)
 assert.equal(app.rec('why').miss,1)
 assert.equal(app.rec('why').mastery,0)
@@ -103,7 +107,7 @@ for(const [k,v,a,t,b,o] of gram.grammarItems)assert(sourceLines.has([b,o,t].join
 gram.grammarNext(true)
 gram=open(practice);gram.go('Grammar')
 assert.equal(gram.state.grammar.pending,false)
-gram.grammarNext()
+gram.grammarNext();gram.grammarNext(true);gram.grammarNext();gram.grammarNext(true);gram.advance()
 for(let i=0;i<3;i++){
  gram.topic(i)
  let steps=0
@@ -429,7 +433,7 @@ console.log('PASS: sentence replay, input isolation, falling mode, timing and re
 const healthStore={}
 let game=open(healthStore)
 game.go('Level Check');game.beginCheck()
-for(let i=0;i<6;i++){game.levelAnswer(true);game.levelAnswer()}
+for(let i=0;i<6;i++)for(let j=0;j<3;j++){game.levelAnswer(true);game.levelAnswer()}
 assert.equal(game.state.level.health,0)
 assert.equal(game.state.level.index,6)
 for(let i=0;i<3;i++){
@@ -460,3 +464,54 @@ assert(!clean.main.innerHTML.includes('<del>'))
 assert(clean.main.innerHTML.includes('>Why</span> did you put it there?'))
 assert(!html.includes('background:#fbe0dc')&&!html.includes('background:#c6ebc9'))
 console.log('PASS: clean inline spelling corrections and extra-letter hints')
+
+const retryStore={}
+let revisit=open(retryStore)
+assert.deepEqual(audio.slice(-2),['why',revisit.db.why.line])
+revisit.resume()
+assert.deepEqual(audio.slice(-2),[revisit.current(),revisit.db[revisit.current()].line])
+revisit.other()
+const retryWord=revisit.current()
+revisit.fill('oops');revisit.check()
+assert(revisit.main.innerHTML.includes('Try again'))
+revisit.resume()
+assert.equal(revisit.state.retry,1)
+assert.equal(revisit.current(),retryWord)
+assert.equal(revisit.node('.answer').value,'')
+revisit.fill('oops');revisit.check()
+revisit=open(retryStore)
+assert.equal(revisit.state.retry,1)
+revisit.resume()
+assert.equal(revisit.state.retry,2)
+revisit.fill('oops');revisit.check()
+assert(!revisit.main.innerHTML.includes('Try again'))
+assert(revisit.main.innerHTML.includes('Moving on'))
+assert.equal(revisit.rec(retryWord).miss,1)
+assert.equal(revisit.rollup(1).answers,1)
+revisit.advance()
+assert.equal(revisit.state.pos,1)
+assert.equal(revisit.state.retry,undefined)
+assert.equal(revisit.state.recent.length,1)
+const secondWord=revisit.current()
+revisit.fill('oops');revisit.check();revisit.resume()
+revisit.fill(secondWord);revisit.check()
+assert.equal(revisit.state.pending,true)
+assert.equal(revisit.rec(secondWord).streak,0)
+assert.equal(revisit.rec(secondWord).miss,1)
+revisit.resume()
+assert.equal(revisit.state.pos,2)
+revisit.go('Level Check');revisit.beginCheck()
+for(let i=0;i<3;i++){
+ revisit.fill('wrong');revisit.levelAnswer()
+ if(i<2)revisit.levelAnswer()
+}
+assert.equal(revisit.state.level.health,4)
+revisit.advance()
+assert.equal(revisit.state.level.index,1)
+assert.equal(revisit.state.level.health,4)
+revisit.go('Practice')
+revisit.answer(false)
+const after=revisit.current()
+revisit.advance()
+assert.equal(revisit.current(),after)
+console.log('PASS: two retries, automatic advance, first-try scoring and word-then-sentence audio')

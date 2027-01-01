@@ -1564,6 +1564,7 @@ function decode(raw){
  }
  for(const owner of [result,result.grammar,result.level,...Object.values(result.sessions||{})]){
    if(!owner)continue
+   if(![1,2].includes(owner.retry))delete owner.retry
    if(typeof owner.typed!=='string'||owner.typed.length>40)delete owner.typed
    if(Number.isSafeInteger(owner.deadline)&&data.version!==5&&owner.deadline>Date.now())owner.deadline+=LIMIT-60000
    if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+LIMIT)delete owner.deadline
@@ -1642,7 +1643,7 @@ function stopClock(){
  clockHandle=null
 }
 function clearEntry(owner){
- delete owner.typed;delete owner.deadline;delete owner.expired
+ delete owner.typed;delete owner.deadline;delete owner.expired;delete owner.retry
 }
 function remember(owner){
  owner.typed=$('.answer').value.slice(0,40)
@@ -1730,8 +1731,31 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStudy(
 window.addEventListener?.('blur',pauseStudy)
 window.addEventListener?.('pagehide',pauseStudy)
 window.setInterval(()=>{if(trackTime())save()},10000)
+let advanceTimer=null
+function retryQuestion(owner){
+ if(owner.pending!==false||(owner.retry||0)>=2)return false
+ const retry=(owner.retry||0)+1
+ clearEntry(owner)
+ delete owner.pending
+ delete owner.fallTime
+ owner.retry=retry
+ save();render(true)
+ if(owner===state.grammar)hearGrammar()
+ return true
+}
 function clock(owner,onTimeout){
- if(owner.pending!==undefined){$('.primary').focus({preventScroll:true});return}
+ if(owner.pending!==undefined){
+   $('.primary').focus({preventScroll:true})
+   if(!owner.pending&&owner.retry===2){
+     advanceTimer=window.setTimeout(()=>{
+       if(owner.pending!==false||owner.retry!==2)return
+       if(owner===state)next()
+       else if(owner===state.grammar)grammarNext()
+       else if(owner===state.level)levelAnswer()
+     },3500)
+   }
+   return
+ }
  const input=$('.answer')
  input.value=owner.typed||''
  input.oninput=()=>remember(owner)
@@ -1754,7 +1778,7 @@ function submitEntry(owner,skip){
  if(!skip&&!expired&&!value){$('.answer').focus();return null}
  stopClock()
  owner.expired=expired
- recordResponse(owner)
+ if(!owner.retry)recordResponse(owner)
  owner.typed=value.slice(0,40)
  delete owner.deadline
  return skip?'':owner.typed
@@ -1825,6 +1849,7 @@ function promptTitle(owner,label,expected){
      text=prefix+note
    }
  }
+ if(owner.retry&&owner.pending===undefined)text='Retry '+owner.retry+' of 2 · '+label
  return '<div class="row"><span class="label">'+text+'</span>'+(owner.pending===undefined?'<span class="countdown" role="timer">3:00</span>':'')+'</div>'
 }
 function meaning(w){
@@ -1832,8 +1857,10 @@ function meaning(w){
  return '<p class="hint"><b>Meaning</b> · '+gloss+'</p>'
 }
 function controls(owner,method){
- return '<div class="actions">'+(owner.pending===undefined?'<button class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<span></span>')+
- '<button class="primary" onclick="'+method+'()">'+(owner.pending===undefined?'Check':'Continue →')+'</button></div>'
+ const button=owner.pending===undefined?'Check':owner.pending?'Continue →':owner.retry===2?'Next →':'Try again'
+ const hint=owner.pending===false&&owner.retry===2?'Moving on…':owner.retry?'Retry '+owner.retry+' of 2':''
+ return '<div class="actions">'+(owner.pending===undefined?'<button class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<small>'+hint+'</small>')+
+ '<button class="primary" onclick="'+method+'()">'+button+'</button></div>'
 }
 function readLine(content,mode,classes='fill'){
  return '<blockquote tabindex="0" data-read="'+mode+'" title="Tap to listen" aria-label="Read sentence aloud" class="readLine '+classes+'">'+content+'</blockquote>'
@@ -1898,9 +1925,10 @@ function levelAnswer(skip=false){
    if(value===null)return
    l.fallTime=elapsed
    l.pending=!skip&&value===norm(w)
-   if(fallingEnabled())gradeHealth(l)
+   if(!l.retry&&fallingEnabled())gradeHealth(l)
  }else{
-   if(l.pending){if(l.phase===1)l.right.push(w);else l.confirmed++}
+   if(retryQuestion(l))return
+   if(l.pending&&!l.retry){if(l.phase===1)l.right.push(w);else l.confirmed++}
    delete l.pending;delete l.fallTime;clearEntry(l)
    if(++l.index===(l.phase===1?sample.length:l.right.length)){
      l.phase=l.phase===1&&l.right.length?2:3;l.index=0
@@ -1992,7 +2020,7 @@ function choose(name){
  if(old===name){state.unit=name;save();go('Practice');return}
  const slots=state.sessions??={}
  if(state.queue.length){
-   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,expired:state.expired,
+   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,retry:state.retry,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,expired:state.expired,
      spelled:state.queue.filter(w=>rec(w).spelled===state.round).map(w=>db[w].id),
      failed:state.queue.filter(w=>rec(w).failed===state.round).map(w=>db[w].id)}
  }
@@ -2006,7 +2034,7 @@ function choose(name){
    const pos=last.ids.slice(0,last.pos).filter(valid).length
    if(pos<ids.length){
      state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
-     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,newWord:last.newWord,typed:last.typed,deadline:last.deadline,expired:last.expired})
+     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,retry:last.retry,newWord:last.newWord,typed:last.typed,deadline:last.deadline,expired:last.expired})
      for(const id of ids){
        const r=state.records[id]??={...unseen}
        if(last.spelled.includes(id))r.spelled=state.round
@@ -2108,6 +2136,11 @@ function sentence(w){
  return db[w].line
 }
 const current=()=>preview||state.queue[state.pos]
+function introduce(){
+ const w=current()
+ speak()
+ if(w&&window.speechSynthesis)readAloud(sentence(w),true,null,true)
+}
 function speak(line=false){
  const w=current()
  if(!window.speechSynthesis){$('#notice').textContent='Speech is unavailable. Try Safari or Chrome.';return}
@@ -2133,7 +2166,7 @@ function readAloud(text,line=false,mood=null,append=false,mode=state.whoMode){
    u.rate=(state.rate??.8)*(upbeat?1.19:1.04)
    u.volume=1
  }
- u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('#notice').textContent='Audio unavailable. Check your English voice settings.'}
+ u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('#notice').textContent=e.error==='not-allowed'?'Tap the speaker to start audio.':'Audio unavailable. Check your English voice settings.'}
  speechSynthesis.speak(u)
 }
 // Each illustration belongs to one approved word sense. No part-of-speech guessing.
@@ -2189,7 +2222,7 @@ function picture(w){
 const variants={color:'colour',center:'centre',practice:'practise',toward:'towards'}
 function card(w){
  const {ipa,meaning,line}=db[w]
- return '<h1>'+w+'</h1>'+(variants[w]?'<small>Also spelt '+variants[w]+'</small>':'')+'<div class="sound">/'+ipa+'/<button class="audio" onclick="speak()" aria-label="Hear word">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example">'+readLine(line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>'),'practice','exampleLine')+credit(w)+tapHint+'</div>'
+ return '<h1>'+w+'</h1>'+(variants[w]?'<small>Also spelt '+variants[w]+'</small>':'')+'<div class="sound">/'+ipa+'/<button class="audio" onclick="introduce()" aria-label="Hear word and sentence">'+icon+'</button></div><p class="meaning">'+meaning+'</p>'+picture(w)+'<div class="example">'+readLine(line.replaceAll("’", "'").replace(new RegExp("\\b"+w+"\\b","i"),'<mark>$&</mark>'),'practice','exampleLine')+credit(w)+tapHint+'</div>'
 }
 const grammarItems=[[0, "like", "likes", "He likes you.", 113, 250040], [0, "play", "play", "They play all day.", 236, 48415], [0, "go", "goes", "There he goes!", 12, 137241], [0, "have", "has", "She has twelve.", 113, 167371], [0, "have", "have", "I have none.", 514, 273174], [0, "do", "does", "What does the bee do?", 76703, 27999], [0, "do", "do", "Yes, I do.", 113, 125099], [0, "sleep", "sleeps", "He sleeps under the root of this tree.", 23661, 186884], [0, "sing", "sing", "Birds sing in tune", 76703, 14463], [0, "fall", "falls", "It falls on field and tree,", 25610, 9643], [0, "want", "wants", "He wants me to come.", 113, 228602], [0, "make", "makes", "She makes me better.", 113, 213154], [0, "grow", "grows", "The dragon grows small at night!", 23661, 186851], [0, "live", "lives", "He lives in there.", 113, 67435], [0, "come", "comes", "And how fast it comes!", 12, 68508], [0, "be", "is", "This is my garden.", 113, 321168], [0, "be", "am", "And now, who am I?", 12, 49948], [0, "be", "are", "You are the one for that.", 514, 496588], [1, "go", "went", "So they went.", 23661, 44133], [1, "see", "saw", "I saw you.", 514, 256394], [1, "eat", "ate", "He ate and he drank.", 236, 124524], [1, "drink", "drank", "He ate and he drank.", 236, 124524], [1, "do", "did", "I did it!", 113, 349592], [1, "say", "said", "And he said so.", 23661, 88673], [1, "run", "ran", "The dragon ran after her.", 23661, 2424], [1, "fly", "flew", "Just then a Crow flew by.", 19994, 11736], [1, "find", "found", "I found it.", 113, 270245], [1, "come", "came", "I am glad you came.", 113, 193579], [1, "take", "took", "George took no notice.", 23661, 73100], [1, "give", "gave", "Aunt gave me the ring today.", 514, 406724], [1, "shake", "shook", "Alice shook her head.", 12, 121806], [1, "begin", "began", "Colin began to laugh.", 113, 265936], [1, "be", "were", "These were his words.", 205, 267094], [1, "be", "was", "He was a very proud boy.", 113, 333401], [2, "sing", "is singing", "A lark is singing,", 76703, 22910], [2, "sing", "are singing", "And all the birds are singing.", 76703, 26980], [2, "go", "am going", "I am going.", 113, 331119], [2, "go", "are going", "You are going to your uncle.", 113, 14746], [2, "go", "is going", "And now at last the sun is going down behind the wood,", 25610, 18053], [2, "play", "are playing", "When children are playing alone on the green,", 25610, 33438], [2, "sleep", "are sleeping", "Flowers are closed and lambs are sleeping;", 76703, 32255], [2, "get", "are getting", "My stockings are getting tighter.", 113, 131792], [2, "make", "is making", "Magic is making me well!", 113, 341833], [2, "grow", "is growing", "Martha says my hair is growing thicker.", 113, 237855], [2, "do", "is doing", "I wonder what the world is doing now.", 205, 392006], [2, "cry", "are crying", "Whenever the trees are crying aloud,", 25610, 11509]]
 const topics=['Simple present','Simple past','Present continuous']
@@ -2220,13 +2253,16 @@ function topic(i){
 function grammarNext(show=false){
  const g=state.grammar,q=grammarQuestion()
  if(!q)return
+ if(retryQuestion(g))return
  if(g.pending!==undefined){clearEntry(g);delete g.pending;delete g.id;save();render();return}
  const value=submitEntry(g,show)
  if(value===null)return
  g.pending=!show&&value===q[2]
- const item=g.scores[g.id]??={value:0}
- item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
- item.due=++g.turn+(g.pending?4:2)
+ if(!g.retry){
+   const item=g.scores[g.id]??={value:0}
+   item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
+   item.due=++g.turn+(g.pending?4:2)
+ }
  save();render();cheer(g);hearGrammar(true)
 }
 function hearGrammar(append=false){
@@ -2292,13 +2328,14 @@ function previewVoice(){
  readAloud(db.who.line,true,null,true)
 }
 function render(play=false){
+ if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
  stopClock()
  if(page!=='Level Check'||!play||!levelWord()||state.level.pending!==undefined)window.speechSynthesis?.cancel()
  $('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
  $('nav').innerHTML=['Practice','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
- if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · Mastery '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';return}
+ if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · Mastery '+displayScore(preview)+'</div>'+card(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';introduce();return}
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
@@ -2316,7 +2353,8 @@ function render(play=false){
  main.innerHTML=menu()+'<div class="row"><h2>'+(state.reviewTail?'20-word review':unitName().split(' · ')[1])+'</h2><small>'+(state.reviewTail?'':review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
  checked=state.pending!==undefined
  if(s)clock(state,check)
- if(!checked&&(play||s))speak(s===2)
+ if(!checked&&s)speak(true)
+ else if(!s)introduce()
 }
 function go(p){if(p==='Progress')pauseStudy();if(p!==page){browseUnit='';readingFilter='';queryText='';filter='All'}page=p;preview='';checked=false;render(p==='Level Check')}
 function list(q){
@@ -2339,7 +2377,7 @@ function add(){
  delete state.pending;delete state.newWord;clearEntry(state)
  state.records[db[w].id]={...rec(w)}
  state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
- state.stage=state.pos=0;go('Practice');speak()
+ state.stage=state.pos=0;go('Practice')
 }
 function other(){
  if(!state.stage){state.pos=0;state.stage=2;save();render(true)}
@@ -2354,16 +2392,20 @@ function check(show=false){
  const written=submitEntry(state,show)
  if(written===null)return
  const ok=!show&&!!written&&(written===norm(w)||written===variants[w])
- state.newWord=!state.reviewTail&&!attempted(w)
- grade(r,ok)
- if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
- r.due=state.round+(ok?2:1)
+ // A retry follows a revealed correction, so it cannot earn an independent success.
+ if(!state.retry){
+   state.newWord=!state.reviewTail&&!attempted(w)
+   grade(r,ok)
+   if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
+   r.due=state.round+(ok?2:1)
+ }
  state.pending=ok
  save();render();cheer(state)
 }
 function next(){
  if(!current())return
  if(state.stage&&state.pending===undefined)return check(false)
+ if(retryQuestion(state))return
  delete state.pending;clearEntry(state);checked=false
  if(state.newWord){
    delete state.newWord
