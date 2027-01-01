@@ -11,7 +11,7 @@ function open(store,src=html){
  const document={querySelector(s){return nodes[s]??={value:"",style:{setProperty(k,v){this[k]=v}},focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {cancels(){return window.cancels()},narrow(on){window.narrow(on)},eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
@@ -568,7 +568,8 @@ available('laugh',.33)
 available('mystery',.67)
 assert.deepEqual(letters.eligibleWords().sort(),["don't",'Santa Claus','laugh','mystery'].sort())
 letters.wordGame()
-const practiceBefore=JSON.stringify(letters.state.records)
+const wholeWordData=app=>app.words.map(w=>{const r=app.rec(w);return [r.wordBase??r.mastery,r.streak,r.done,r.miss]})
+const practiceBefore=wholeWordData(letters)
 const queueBefore=letters.state.queue.slice()
 for(const w of letters.words){
  const gaps=letters.letterChoices(w)
@@ -620,7 +621,8 @@ try{
  stepGame(24000)
  assert.equal(letters.state.dropGame.missed,5)
  assert(letters.main.innerHTML.includes('Game Over'))
- assert.equal(JSON.stringify(letters.state.records),practiceBefore)
+ assert.deepEqual(wholeWordData(letters),practiceBefore)
+ assert.equal(Object.values(letters.state.records).reduce((n,r)=>n+(r.letters?.missed||0),0),5)
  assert.deepEqual(letters.state.queue,queueBefore)
  assert(!letters.main.innerHTML.includes('id="board"'))
  const final=JSON.stringify(letters.state.dropGame)
@@ -766,3 +768,52 @@ try{
  assert(!letters.main.innerHTML.includes('id="board"'))
 }finally{Date.now=realNow}
 console.log('PASS: Normal start, simultaneous drops, touch-down removal, lives, game over, reload and replay')
+
+const bonusSave={}
+let bonus=open(bonusSave)
+const seed=(word,mastery,streak)=>{bonus.state.records[word]={mastery,streak,done:false,attempted:true}}
+seed('mystery',.33,1)
+bonus.go('Word Game')
+const gapBlock=bonus.state.dropGame.blocks[0]
+bonus.hitLetter(answerBlock(gapBlock))
+assert.equal(bonus.displayScore('mystery'),'0.34')
+assert.equal(bonus.rec('mystery').streak,1)
+assert.equal(bonus.recordLetter(gapBlock,true),0)
+assert.equal(bonus.recordLetter(gapBlock,false),-1)
+assert.equal(bonus.displayScore('mystery'),'0.33')
+for(let n=0;n<70;n++)bonus.recordLetter({id:'mystery',gap:n%7},true)
+assert.equal(bonus.displayScore('mystery'),'0.36')
+assert.equal(bonus.rec('mystery').streak,1)
+assert(!bonus.rec('mystery').done)
+bonus.save()
+bonus=open(bonusSave)
+assert.equal(bonus.displayScore('mystery'),'0.36')
+assert(bonus.letterBreakdown('mystery').includes('0.33 + letters 0.03 = 0.36'))
+assert.equal(bonus.rec('mystery').letters.cleared,72)
+const history=bonus.rec('mystery')
+bonus.grade(history,true)
+assert.equal(history.mastery,.67)
+assert.equal(bonus.gameBonus(history),0)
+assert.equal(history.letters.cleared,72)
+for(let gap=0;gap<7;gap++)bonus.recordLetter({id:'mystery',gap},true)
+assert.equal(history.mastery,.72)
+assert.equal(history.streak,2)
+assert(!history.done)
+bonus.grade(history,true)
+assert(history.done)
+assert.equal(history.mastery,1)
+assert.equal(bonus.recordLetter(gapBlock,true),0)
+for(const [start,end] of [[.01,.01],[.10,.11],[.79,.80],[.80,.80],[.99,.99]]){
+ seed('yellow',start,2)
+ for(let i=0;i<60;i++)bonus.recordLetter({id:'yellow',gap:i%6},true)
+ const r=bonus.rec('yellow')
+ assert.equal(r.mastery,end)
+ assert.equal(r.streak,2)
+ assert(!r.done)
+ bonus.grade(r,false)
+ assert.equal(r.mastery,Math.round(start*100*35/100)/100)
+ assert.equal(r.streak,0)
+}
+bonus.go('Progress')
+assert(bonus.main.innerHTML.includes('Words played'))
+console.log('PASS: distinct positions, 10% and 0.05 caps, 0.80 ceiling, separate streak and persistent game statistics')
