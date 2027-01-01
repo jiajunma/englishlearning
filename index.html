@@ -73,9 +73,8 @@ h1{font-size:clamp(32px,8vw,76px);overflow-wrap:anywhere}
 .answer.inlineWord,.correction{display:inline-block;margin:0 .12em;max-width:100%;vertical-align:baseline;font:inherit;color:#21548a;line-height:1.35;letter-spacing:.02em;text-align:center;background:transparent;border:0;border-radius:0;padding:.03em .12em;overflow-wrap:anywhere}
 .answer.inlineWord{appearance:none;box-shadow:none;border-bottom:2px solid #99aec1;caret-color:#21548a}
 .answer.inlineWord:focus{outline:none;border-bottom-color:#21548a}
-.correction{color:#234c3b}
-.correction del{background:#fbe0dc;color:#a42a1b;text-decoration:line-through 2px}
-.correction ins{background:#c6ebc9;color:#15512a;text-decoration:underline 2px;text-underline-offset:3px}
+.correction{color:#234c3b;font-weight:600;letter-spacing:normal;background:none}
+.correction ins{background:none;color:#b42b26;text-decoration:underline 2px;text-underline-offset:.15em;text-decoration-skip-ink:none}
 .countdown{font:600 21px/1.4 ui-monospace,monospace;color:#254e78}
 .hint{font-size:18px;color:#455970;margin:20px 0}
 .hint b{font-size:15px}
@@ -107,7 +106,8 @@ blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
 .dropZone{--travel:clamp(96px,21vh,196px);padding:10px 0 calc(var(--travel) + 10px);margin:10px auto 14px;background:repeating-linear-gradient(transparent 0 43px,#c4d6e14d 43px 44px);border-bottom:2px dashed #88a8bf}
 .dropZone blockquote.fill{margin:0;background:#fffefaed;border-radius:5px}
 .dropZone .readLine{animation:fall var(--duration) linear var(--delay) both}
-.dropZone .stopped{animation-play-state:paused}
+.dropZone .stopped{animation-play-state:paused;background:none}
+.dropZone:has(.stopped){background:none}
 @keyframes fall{
  0%{transform:translateY(-8px)}
  1%{transform:translateY(calc(var(--travel)*.18))}
@@ -1763,23 +1763,34 @@ function escapeText(text){
  return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 }
 // Align letters so an insertion or omission doesn't mark the entire suffix wrong.
-function edits(typed,expected){
- const a=Array.from(norm(typed)),b=Array.from(norm(expected)),letters=Array.from(expected)
+function alignLetters(typed,expected){
+ const a=Array.from(norm(typed)),b=Array.from(norm(expected))
  const cost=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i+j))
+ const swapped=(i,j)=>i>=2&&j>=2&&a[i-2]===b[j-1]&&a[i-1]===b[j-2]
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
   cost[i][j]=Math.min(cost[i-1][j]+1,cost[i][j-1]+1,cost[i-1][j-1]+Number(a[i-1]!==b[j-1]))
+  if(swapped(i,j))cost[i][j]=Math.min(cost[i][j],cost[i-2][j-2]+1)
  }
  let i=a.length,j=b.length
- const output=[]
+ const changed=new Set(),extra=[]
  while(i||j){
-  if(i&&j&&a[i-1]===b[j-1]){output.push(escapeText(letters[--j]));i--;continue}
+  if(i&&j&&a[i-1]===b[j-1]){i--;j--;continue}
   const c=cost[i][j]
-  if(i&&j&&cost[i-1][j-1]+1===c){
-    output.push('<del>'+escapeText(a[--i])+'</del><ins>'+escapeText(letters[--j])+'</ins>')
-  }else if(i&&cost[i-1][j]+1===c)output.push('<del>'+escapeText(a[--i])+'</del>')
-  else output.push('<ins>'+escapeText(letters[--j])+'</ins>')
+  if(swapped(i,j)&&cost[i-2][j-2]+1===c){
+   changed.add(--j);changed.add(--j);i-=2
+  }else if(i&&j&&cost[i-1][j-1]+1===c){
+   changed.add(--j);i--
+  }else if(i&&cost[i-1][j]+1===c)extra.push(a[--i])
+  else changed.add(--j)
  }
- return output.reverse().join('')
+ return {changed,extra:extra.reverse()}
+}
+function edits(typed,expected){
+ const {changed}=alignLetters(typed,expected)
+ return Array.from(expected,(letter,i)=>{
+   if(!changed.has(i))return escapeText(letter)
+   return (changed.has(i-1)?'':'<ins>')+escapeText(letter)+(changed.has(i+1)?'':'</ins>')
+ }).join('')
 }
 function inlineText(line,word,owner){
  const field=owner.pending===undefined
@@ -1801,10 +1812,18 @@ function cheer(owner){
  if(state.encouragement===false||owner.pending===undefined)return
  readAloud(encouragement(owner),false,owner.pending?'praise':'support')
 }
-function promptTitle(owner,label){
+function promptTitle(owner,label,expected){
  let text=owner.pending===undefined?label:owner.pending?'Correct':owner.expired?'Time’s up':'Check the letters'
  if(owner.pending!==undefined&&state.encouragement!==false){
    text=(owner.pending?'<span class="flower" aria-hidden="true">✿</span> ':'')+encouragement(owner)
+ }
+ if(owner.pending===false&&owner.typed){
+   const {extra}=alignLetters(owner.typed,expected)
+   if(extra.length){
+     const prefix=owner.expired?'Time’s up. ':state.encouragement===false?'':'Good try! '
+     const note=extra.length===1&&/^[a-z]$/.test(extra[0])?'Leave out the extra “'+extra[0]+'”.':extra.length===1?'Remove the extra character.':'Leave out '+extra.length+' extra letters.'
+     text=prefix+note
+   }
  }
  return '<div class="row"><span class="label">'+text+'</span>'+(owner.pending===undefined?'<span class="countdown" role="timer">3:00</span>':'')+'</div>'
 }
@@ -1898,7 +1917,7 @@ function levelCheck(play){
    return
  }
  const w=levelWord(),first=l.phase===1,line=first?prompts[db[w].id][0]:db[w].line
- main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div>'+healthBar(l)+'<article class="stats">'+promptTitle(l,'Complete the sentence')+meaning(w)+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
+ main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div>'+healthBar(l)+'<article class="stats">'+promptTitle(l,'Complete the sentence',w)+meaning(w)+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
  clock(l,levelAnswer)
  if(play&&l.pending===undefined)levelAudio()
 }
@@ -2188,7 +2207,7 @@ function grammar(){
  const [k,base,answer,line,b]=item
  g.id=id(item)
  const [author,title]=sources[b]
- main.innerHTML+='<small>'+(pool.length-ready.length)+' / '+pool.length+' mastered</small><article>'+promptTitle(g,'Use the '+topics[k].toLowerCase()+' form of “'+base+'”')+readLine(inlineText(line,answer,g),'grammar')+'<p class="credit">'+author+' · <i>'+title+'</i></p>'+tapHint+(g.pending!==undefined?'<p><small>'+tips[k]+'</small></p>':'')+'</article>'+controls(g,'grammarNext')
+ main.innerHTML+='<small>'+(pool.length-ready.length)+' / '+pool.length+' mastered</small><article>'+promptTitle(g,'Use the '+topics[k].toLowerCase()+' form of “'+base+'”',answer)+readLine(inlineText(line,answer,g),'grammar')+'<p class="credit">'+author+' · <i>'+title+'</i></p>'+tapHint+(g.pending!==undefined?'<p><small>'+tips[k]+'</small></p>':'')+'</article>'+controls(g,'grammarNext')
  clock(g,grammarNext);save()
 }
 function grammarQuestion(){
@@ -2291,7 +2310,7 @@ function render(play=false){
  if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
  state.records[db[w].id]??={...unseen};state.records[db[w].id].seen=true;save()
  const review=courseOf(w)!==unitName()||(attempted(w)&&state.pending===undefined)
- const task=s?promptTitle(state,'Fill in the blank')+meaning(w)+readLine(inlineText(sentence(w),w,state),'practice')+credit(w)+tapHint:'<div class="label">Word &amp; meaning</div>'+card(w)
+ const task=s?promptTitle(state,'Fill in the blank',w)+meaning(w)+readLine(inlineText(sentence(w),w,state),'practice')+credit(w)+tapHint:'<div class="label">Word &amp; meaning</div>'+card(w)
  const actions=s?controls(state,'practiceAnswer'):'<div class="actions"><button class="secondary" onclick="other()">Go to blanks</button><button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
  const steps=state.reviewTail?'Complete the sentences': ['Learn','Complete'].map((x,i)=>'<b class="'+(Boolean(s)===Boolean(i)?'on':'')+'"><i>'+(i+1)+'</i>'+x+'</b>').join('<em></em>')
  main.innerHTML=menu()+'<div class="row"><h2>'+(state.reviewTail?'20-word review':unitName().split(' · ')[1])+'</h2><small>'+(state.reviewTail?'':review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
