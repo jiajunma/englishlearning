@@ -2,10 +2,10 @@
 const assert = require('node:assert/strict')
 const html = require('node:fs').readFileSync(__dirname+'/index.html','utf8')
 const key='wordwell.progress'
-const audio=[]
+const audio=[],utterances=[]
 function open(store,src=html){
  let timer=null
- const speech={cancel(){},speak(u){audio.push(u.text)}}
+ const speech={cancel(){},speak(u){audio.push(u.text);utterances.push(u)}}
  function Utterance(text){this.text=text}
  const nodes={'#words':{textContent:src.split('text/plain">')[1].split('</script>')[0]}}
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
@@ -55,7 +55,7 @@ for(const unit of [...app.unitWords.keys()]){
  app.choose(unit)
  for(let i=0;app.current()&&app.unitName()===unit;i++){
   assert(i<750)
-  assert(app.unitWords.get(unit).includes(app.current()))
+  assert(app.state.reviewTail||app.unitWords.get(unit).includes(app.current()))
   if(app.state.stage===2)assert(app.main.innerHTML.includes('inlineWord'),app.current())
   app.answer()
  }
@@ -252,3 +252,65 @@ assert.equal(new Set(roll.state.queue).size,5)
 assert.equal(roll.totals(one)[0],219)
 assert(roll.state.queue.filter(w=>roll.unitWords.get(two).includes(w)).length===4)
 console.log('PASS: countdown, inline corrections, encouragement, migration and cross-unit review')
+
+const encouragementStore={}
+let praise=open(encouragementStore)
+praise.other()
+praise.fill(praise.current());praise.check()
+assert.equal(audio.at(-1),'Well done!')
+assert(utterances.at(-1).pitch>1)
+assert(praise.main.innerHTML.includes(audio.at(-1)))
+praise.resume()
+praise.fill('???');praise.check()
+assert.match(audio.at(-1),/Good try!/)
+praise.resume()
+praise.setEncouragement(false)
+const before=audio.length
+praise.fill(praise.current());praise.check()
+assert.equal(audio.length,before)
+
+const twenty={}
+let round=open(twenty)
+const target=[]
+for(let block=0;block<4;block++){
+ round.other()
+ for(let n=0;n<5;n++){
+   target.push(round.current())
+   round.fill(round.current());round.check()
+   if(block===3&&n===4){
+     assert.equal(audio.at(-1),'Congratulations!')
+     round=open(twenty)
+   }
+   round.resume()
+ }
+}
+assert.equal(round.state.stage,2)
+assert(round.main.innerHTML.includes('20-word review'))
+assert.deepEqual([...round.state.queue].sort(),target.sort())
+const missed=round.current()
+round.answer(false)
+assert.equal(round.rec(missed).done,false)
+for(let n=1;n<20;n++){
+ if(n===7){
+   const at=round.current()
+   round.choose(two);round=open(twenty);round.choose(one)
+   assert.equal(round.current(),at)
+   assert.equal(round.state.pos,7)
+ }
+ round.answer()
+}
+assert.equal(round.state.reviewTail,undefined)
+assert.equal(round.state.recent.length,0)
+assert(round.state.queue.includes(missed))
+assert.equal(round.state.stage,0)
+const partial=open({})
+partial.state.recent=partial.words.slice(50,69).map(w=>partial.db[w].id)
+partial.other()
+const tail=partial.state.queue.slice(1)
+partial.answer()
+assert.equal(partial.state.queue.length,20)
+for(let n=0;n<20;n++)partial.answer()
+assert.deepEqual(partial.state.queue,tail)
+assert.equal(partial.state.stage,2)
+assert.equal(partial.state.recent.length,0)
+console.log('PASS: speech settings, 20-word review, reload, unit switching and mid-round return')

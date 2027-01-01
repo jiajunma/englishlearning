@@ -1493,8 +1493,13 @@ function decode(raw){
      result.queue=result.queue.filter(keep)
    }
  }
+ // Progress from earlier releases starts its first twenty-word set here.
+ result.recent=Array.isArray(result.recent)?[...new Set(result.recent.filter(id=>byId.has(id)))].slice(0,19):[]
  // Stage 1 was the former isolated spelling step. Keep the current word.
  for(const slot of [result,...Object.values(result.sessions||{})]){
+   if(slot.newWord!==true||slot.pending===undefined)delete slot.newWord
+   if(slot.stage!==2||!Array.isArray(slot.reviewTail))delete slot.reviewTail
+   else slot.reviewTail=slot.reviewTail.filter(id=>byId.has(id))
    if(slot.stage===1){
      slot.stage=2;delete slot.pending;clearEntry(slot)
    }
@@ -1641,12 +1646,20 @@ function inlineText(line,word,owner){
    return '<span role="status" class="correction" aria-label="Correct answer: '+match+'">'+body+'</span>'
  })
 }
+const compliments=['Well done!','Great job!','Fantastic!','You got it!','Congratulations!','Brilliant!']
+function encouragement(owner){
+ if(!owner.pending)return owner.expired?'Time’s up. Keep going!':'Good try! Look at the letters.'
+ if(owner===state&&((state.newWord&&state.recent?.length===19)||(state.reviewTail&&state.pos===state.queue.length-1)))return 'Congratulations!'
+ return compliments[((owner.index??owner.turn??owner.pos)+(owner===state?state.round:0))%compliments.length]
+}
+function cheer(owner){
+ if(state.encouragement===false||owner.pending===undefined)return
+ readAloud(encouragement(owner),false,owner.pending?'praise':'support')
+}
 function promptTitle(owner,label){
  let text=owner.pending===undefined?label:owner.pending?'Correct':owner.expired?'Time’s up':'Check the letters'
  if(owner.pending!==undefined&&state.encouragement!==false){
-   const praise=['Great job!','Well done!','You got it!']
-   text=owner.pending?'<span class="flower" aria-hidden="true">✿</span> '+praise[(owner.index??owner.turn??owner.pos)%3]
-    :owner.expired?'Time’s up. Keep going!':'Good try! Look at the letters.'
+   text=(owner.pending?'<span class="flower" aria-hidden="true">✿</span> ':'')+encouragement(owner)
  }
  return '<div class="row"><span class="label">'+text+'</span>'+(owner.pending===undefined?'<span class="countdown" role="timer">1:00</span>':'')+'</div>'
 }
@@ -1673,6 +1686,7 @@ function levelAnswer(skip=false){
    }
  }
  save();render(l.pending===undefined)
+ if(l.pending!==undefined)cheer(l)
 }
 function levelCheck(play){
  const l=state.level
@@ -1757,20 +1771,21 @@ function choose(name){
  if(old===name){state.unit=name;save();go('Practice');return}
  const slots=state.sessions??={}
  if(state.queue.length){
-   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,typed:state.typed,deadline:state.deadline,expired:state.expired,
+   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,expired:state.expired,
      spelled:state.queue.filter(w=>rec(w).spelled===state.round).map(w=>db[w].id),
      failed:state.queue.filter(w=>rec(w).failed===state.round).map(w=>db[w].id)}
  }
  const last=slots[name]
- delete slots[name];delete state.pending;clearEntry(state)
+ delete slots[name];delete state.pending;delete state.reviewTail;delete state.newWord;clearEntry(state)
  state.unit=name;state.queue=[];state.pos=state.stage=0;state.round++
  if(last){
-   const valid=id=>byId.has(id)&&(!rec(byId.get(id)).done||(id===last.ids[last.pos]&&last.pending!==undefined))
+   if(last.reviewTail)state.reviewTail=last.reviewTail
+   const valid=id=>byId.has(id)&&(last.reviewTail||!rec(byId.get(id)).done||(id===last.ids[last.pos]&&last.pending!==undefined))
    const ids=last.ids.filter(valid)
    const pos=last.ids.slice(0,last.pos).filter(valid).length
    if(pos<ids.length){
      state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
-     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,typed:last.typed,deadline:last.deadline,expired:last.expired})
+     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,newWord:last.newWord,typed:last.typed,deadline:last.deadline,expired:last.expired})
      for(const id of ids){
        const r=state.records[id]??={}
        if(last.spelled.includes(id))r.spelled=state.round
@@ -1826,6 +1841,25 @@ function start(){
  for(const w of reviews)queue.splice(Math.floor(Math.random()*(queue.length+1)),0,w)
  state.queue=queue;state.stage=state.pos=0
 }
+// A review can start in the middle of a five-word round. Resume its tail afterwards.
+function beginReview(){
+ const ids=state.recent
+ for(let i=ids.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[ids[i],ids[j]]=[ids[j],ids[i]]
+ }
+ state.reviewTail=state.queue.slice(state.pos+1).map(w=>db[w].id)
+ state.queue=ids.map(id=>byId.get(id))
+ state.recent=[];state.pos=0;state.stage=2
+ save();render(true)
+}
+function finishReview(){
+ const tail=state.reviewTail.map(id=>byId.get(id)).filter(w=>w&&!rec(w).done)
+ delete state.reviewTail
+ if(!tail.length)return endRound()
+ state.queue=tail;state.pos=0;state.stage=2
+ save();render(true)
+}
 function endRound(){
  state.round++;state.queue=[];state.pos=state.stage=0
  if(unitWords.get(unitName()).every(attempted)){
@@ -1855,13 +1889,19 @@ function speak(line=false){
  speechSynthesis.cancel()
  readAloud(line?sentence(w):w==='a'?'A':w==='read'?'reed':w,line)
 }
-function readAloud(text,line=false){
+function readAloud(text,line=false,mood=null,append=false){
  if(!window.speechSynthesis){$('#notice').textContent='Audio unavailable.';return}
- speechSynthesis.cancel()
+ if(!append)speechSynthesis.cancel()
  const u=new SpeechSynthesisUtterance(text)
  const voice=voices().find(v=>v.voiceURI===state.voice)
  if(voice)u.voice=voice
  u.lang=voice?.lang||'en-GB';u.rate=state.rate??(line?.85:.78)
+ if(mood){
+   const upbeat=mood==='praise'
+   u.pitch=upbeat?(text==='Congratulations!'?1.32:1.22):1.06
+   u.rate=(state.rate??.8)*(upbeat?1.19:1.04)
+   u.volume=1
+ }
  u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('#notice').textContent='Audio unavailable. Check your English voice settings.'}
  speechSynthesis.speak(u)
 }
@@ -1956,14 +1996,13 @@ function grammarNext(show=false){
  const item=g.scores[g.id]??={value:0}
  item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
  item.due=++g.turn+(g.pending?4:2)
- save();render();hearGrammar()
+ save();render();cheer(g);hearGrammar(true)
 }
-function hearGrammar(){
+function hearGrammar(append=false){
  const q=grammarQuestion()
  if(!window.speechSynthesis){$('#notice').textContent='Audio unavailable.';return}
- speechSynthesis.cancel()
  const line=state.grammar.pending!==undefined?q[3]:q[3].replace(new RegExp('\\b'+q[2]+'\\b','i'),' blank ')
- readAloud(line,true)
+ readAloud(line,true,null,append)
 }
 let browseUnit='',readingFilter=''
 const readingNotes=[["wind chill", "how much colder the wind makes you feel"], ["overpass", "a bridge that takes one road over another"], ["spell", "magic that changes something"], ["stomp", "put your foot down hard and noisily"], ["digestive system", "the parts of your body that break down food"], ["huff and puff", "breathe or blow hard"], ["identical twins", "twins who look almost exactly alike"], ["fresh water", "water with very little salt in it"], ["the blues", "a feeling of sadness"], ["passed away", "a gentle way to say someone died"], ["full moon", "the moon when it looks like a complete circle"], ["run", "be in charge of something"], ["thrift store", "a shop that sells used things"], ["store", "keep something to use later"], ["padre", "the Spanish word for father"]]
@@ -1994,7 +2033,7 @@ function loadVoices(){
 window.speechSynthesis?.addEventListener?.('voiceschanged',loadVoices)
 function setEncouragement(value){state.encouragement=value;save()}
 function encouragementSetting(){
- return '<label class="encourage">Encouragement <input type="checkbox" role="switch" '+(state.encouragement!==false?'checked':'')+' onchange="setEncouragement(this.checked)"></label>'
+ return '<label class="encourage">Spoken encouragement &amp; flowers <input type="checkbox" role="switch" '+(state.encouragement!==false?'checked':'')+' onchange="setEncouragement(this.checked)"></label>'
 }
 function audioSettings(){
  return '<div class="units"><label for="voices">Voice</label><select id="voices" onchange="state.voice=this.value;save();previewVoice()"></select><button onclick="previewVoice()">Listen</button></div><div class="units"><label for="speed">Speed</label><select id="speed" onchange="state.rate=Number(this.value);save();previewVoice()">'+[[.65,'Slow'],[.8,'Gentle'],[1,'Normal']].map(([r,t])=>'<option value="'+r+'" '+(r===(state.rate??.8)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'
@@ -2010,7 +2049,7 @@ function render(play=false){
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
- main.innerHTML='<h2>Progress</h2>'+encouragementSetting()+audioSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Spell the missing word in each sentence to build mastery.</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
+ main.innerHTML='<h2>Progress</h2>'+encouragementSetting()+audioSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
  if(page!=='Practice'){
  main.innerHTML=browseMenu()+readingMenu()+'<h2>'+page+'</h2>'+notes()+'<div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div><input class="entry" placeholder="Search words" aria-label="Search words" oninput="list(this.value)"><div class="list"></div>';list('');return}
  if(!state.queue.length)start()
@@ -2020,8 +2059,8 @@ function render(play=false){
  const review=courseOf(w)!==unitName()||(attempted(w)&&state.pending===undefined)
  const task=s?promptTitle(state,'Fill in the blank')+meaning(w)+'<blockquote class="fill">'+inlineText(sentence(w),w,state)+'</blockquote>'+credit(w)+'<button class="listen" onclick="speak(true)">'+icon+' Listen to sentence</button>':'<div class="label">Word &amp; meaning</div>'+card(w)
  const actions=s?controls(state,'practiceAnswer'):'<div class="actions"><button class="secondary" onclick="other()">Go to blanks</button><button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
- const steps=['Learn','Complete'].map((x,i)=>'<b class="'+(Boolean(s)===Boolean(i)?'on':'')+'"><i>'+(i+1)+'</i>'+x+'</b>').join('<em></em>')
- main.innerHTML=menu()+'<div class="row"><h2>'+unitName().split(' · ')[1]+'</h2><small>'+(review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
+ const steps=state.reviewTail?'Complete the sentences': ['Learn','Complete'].map((x,i)=>'<b class="'+(Boolean(s)===Boolean(i)?'on':'')+'"><i>'+(i+1)+'</i>'+x+'</b>').join('<em></em>')
+ main.innerHTML=menu()+'<div class="row"><h2>'+(state.reviewTail?'20-word review':unitName().split(' · ')[1])+'</h2><small>'+(state.reviewTail?'':review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
  checked=state.pending!==undefined
  if(s)clock(state,check)
  if(!checked&&(play||s))speak(s===2)
@@ -2042,7 +2081,8 @@ function list(q){
 function add(){
  const w=preview
  if(courseOf(w)!==unitName())choose(courseOf(w))
- delete state.pending;clearEntry(state)
+ if(state.reviewTail){go('Practice');return}
+ delete state.pending;delete state.newWord;clearEntry(state)
  state.records[db[w].id]={...rec(w),done:false,streak:0}
  state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
  state.stage=state.pos=0;go('Practice');speak()
@@ -2060,6 +2100,7 @@ function check(show=false){
  const written=submitEntry(state,show)
  if(written===null)return
  const ok=!show&&!!written&&(written===norm(w)||written===variants[w])
+ state.newWord=!state.reviewTail&&!attempted(w)
  // One unaided completion now supplies both spelling and contextual evidence.
  updateSkill(r,'spelling',ok)
  updateSkill(r,'context',ok)
@@ -2069,13 +2110,21 @@ function check(show=false){
  if(!ok){r.miss=(r.miss||0)+1;r.failed=state.round}
  r.due=state.round+(ok?2:1)
  state.pending=ok
- save();render()
+ save();render();cheer(state)
 }
 function next(){
  if(!current())return
  if(state.stage&&state.pending===undefined)return check(false)
  delete state.pending;clearEntry(state);checked=false
+ if(state.newWord){
+   delete state.newWord
+   const recent=state.recent??=[]
+   const id=db[current()].id
+   if(!recent.includes(id))recent.push(id)
+   if(recent.length===20)return beginReview()
+ }
  if(++state.pos===state.queue.length){
+   if(state.reviewTail)return finishReview()
    if(state.stage===2)return endRound()
    state.pos=0;state.stage=2
  }
