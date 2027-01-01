@@ -4,18 +4,18 @@ const html = require('node:fs').readFileSync(__dirname+'/index.html','utf8')
 const key='wordwell.progress'
 const audio=[],utterances=[]
 function open(store,src=html){
- let timer=null,automatic=null
+ let timer=null,automatic=null,delay=null
  const speech={cancel(){},speak(u){audio.push(u.text);utterances.push(u)}}
  function Utterance(text){this.text=text}
  const nodes={'#words':{textContent:src.split('text/plain">')[1].split('</script>')[0]}}
  const document={querySelector(s){return nodes[s]??={value:"",focus(){}}},addEventListener(){}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
-   }}`)(document,{speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;return 2},clearTimeout(){automatic=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
+   }}`)(document,{speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
 }
 const store={}
 let app=open(store)
@@ -485,7 +485,8 @@ revisit.resume()
 assert.equal(revisit.state.retry,2)
 revisit.fill('oops');revisit.check()
 assert(!revisit.main.innerHTML.includes('Try again'))
-assert(revisit.main.innerHTML.includes('Moving on'))
+assert(revisit.main.innerHTML.includes('Next in'))
+assert.equal(revisit.delay(),5000)
 assert.equal(revisit.rec(retryWord).miss,1)
 assert.equal(revisit.rollup(1).answers,1)
 revisit.advance()
@@ -515,3 +516,37 @@ const after=revisit.current()
 revisit.advance()
 assert.equal(revisit.current(),after)
 console.log('PASS: two retries, automatic advance, first-try scoring and word-then-sentence audio')
+
+const auto=open({})
+auto.other()
+now=realNow()
+Date.now=()=>now
+try{
+ auto.fill(auto.current());auto.check()
+ assert.equal(auto.delay(),5000)
+ assert(auto.main.innerHTML.includes('class="nextSeconds">5</span>'))
+ now+=4000;auto.tick()
+ assert.equal(auto.node('.nextSeconds').textContent,1)
+ assert.equal(auto.state.pos,0)
+ now+=1000;auto.advance()
+ assert.equal(auto.state.pos,1)
+ auto.fill('???');auto.check()
+ assert.equal(auto.delay(),null)
+ auto.advance()
+ assert.equal(auto.state.pos,1)
+ auto.resume()
+ auto.fill(auto.current());auto.check()
+ assert.equal(auto.delay(),5000)
+ auto.resume();auto.advance()
+ assert.equal(auto.state.pos,2)
+ auto.fill(auto.current());auto.check()
+ auto.go('Progress');auto.advance()
+ assert.equal(auto.state.pos,2)
+ auto.go('Grammar');auto.fill(auto.grammarQuestion()[2]);auto.grammarNext()
+ assert.equal(auto.delay(),5000)
+ auto.go('Level Check');auto.beginCheck();auto.fill(auto.levelWord());auto.levelAnswer()
+ assert.equal(auto.delay(),5000)
+ auto.advance()
+ assert.equal(auto.state.level.index,1)
+}finally{Date.now=realNow}
+console.log('PASS: five-second countdown, retry wait, early Next and page changes')

@@ -1731,6 +1731,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStudy(
 window.addEventListener?.('blur',pauseStudy)
 window.addEventListener?.('pagehide',pauseStudy)
 window.setInterval(()=>{if(trackTime())save()},10000)
+const NEXT_DELAY=5000
+function finished(owner){
+ return owner.pending===true||(owner.pending===false&&owner.retry===2)
+}
 let advanceTimer=null
 function retryQuestion(owner){
  if(owner.pending!==false||(owner.retry||0)>=2)return false
@@ -1746,13 +1750,17 @@ function retryQuestion(owner){
 function clock(owner,onTimeout){
  if(owner.pending!==undefined){
    $('.primary').focus({preventScroll:true})
-   if(!owner.pending&&owner.retry===2){
+   if(finished(owner)){
+     const until=Date.now()+NEXT_DELAY
+     clockHandle=window.setInterval(()=>{
+       $('.nextSeconds').textContent=Math.max(1,Math.ceil((until-Date.now())/1000))
+     },250)
      advanceTimer=window.setTimeout(()=>{
-       if(owner.pending!==false||owner.retry!==2)return
+       if(!finished(owner))return
        if(owner===state)next()
        else if(owner===state.grammar)grammarNext()
        else if(owner===state.level)levelAnswer()
-     },3500)
+     },NEXT_DELAY)
    }
    return
  }
@@ -1857,8 +1865,8 @@ function meaning(w){
  return '<p class="hint"><b>Meaning</b> · '+gloss+'</p>'
 }
 function controls(owner,method){
- const button=owner.pending===undefined?'Check':owner.pending?'Continue →':owner.retry===2?'Next →':'Try again'
- const hint=owner.pending===false&&owner.retry===2?'Moving on…':owner.retry?'Retry '+owner.retry+' of 2':''
+ const button=owner.pending===undefined?'Check':finished(owner)?'Next →':'Try again'
+ const hint=finished(owner)?'Next in <span class="nextSeconds">'+NEXT_DELAY/1000+'</span>s':owner.retry?'Retry '+owner.retry+' of 2':''
  return '<div class="actions">'+(owner.pending===undefined?'<button class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<small>'+hint+'</small>')+
  '<button class="primary" onclick="'+method+'()">'+button+'</button></div>'
 }
