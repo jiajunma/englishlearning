@@ -123,18 +123,33 @@ blockquote.fill{margin:24px 0;line-height:1.95;overflow-wrap:anywhere}
 .health .segments .full{background:#ce4650}
 .health small:last-child{margin-left:auto}
 @media(max-width:480px){.health{gap:6px}.health small{font-size:13px}.health .segments{width:104px}}
-.letterGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.gameTile{container-type:inline-size;background:#fffefa;border:1px solid #ddd8c8;padding:6px 18px 12px;text-align:center;box-shadow:2px 3px 0 #ebe6d8}
-.gameTile:focus-within{border-color:#648fb2}
-.puzzleWord{font:600 32px/1.6 "Chalkboard SE","Trebuchet MS",sans-serif;font-size:clamp(12px,calc(115cqi / var(--letters)),42px);white-space:nowrap;color:#244773}
-.oneLetter{display:inline-block;vertical-align:baseline;box-sizing:content-box;text-align:center;width:1em;margin:0 .05em;padding:0;line-height:1.2;border-bottom:2px solid #829db8;appearance:none;border-radius:0}
-.oneLetter:focus{outline:none;border-color:#194f91;box-shadow:0 2px #194f91}
-.rightLetter,.gameFeedback{color:#24634b}.missedLetter{color:#ad3429}
-.gameFeedback{display:block;min-height:1.55em;font-size:16px;font-weight:600}
-.gameHelp,.clue{color:var(--muted)}.clue{font-size:17px;line-height:1.3;margin:8px 0}
 @media(max-width:1080px){header{flex-wrap:wrap}header nav{order:3;width:100%;justify-content:space-between}}
 @media(max-width:710px){header nav{display:flex;gap:0 14px;justify-content:center;flex-wrap:wrap}nav button{font-size:14px}}
-@media(max-width:550px){.letterGrid{gap:9px}.gameTile{padding:2px 8px 6px}.clue,.gameFeedback{font-size:14px}.gameTile .audio{min-height:38px;min-width:38px}.gameTile svg{width:20px}.gameHelp{font-size:16px}}
+main:has(.dropGame){margin-top:12px}
+.gameHead{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.gameHead h2,.gameHead progress{flex:1}
+.gameHead select{font:inherit;color:#285491;background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px}
+#board{container-type:inline-size;position:relative;height:clamp(335px,48dvh,520px);border-bottom:2px solid #65809c;background:repeating-linear-gradient(transparent 0 calc(20% - 1px),#c4d6e1 20%);overflow:hidden}
+.fallingWord{position:absolute;left:2%;width:96%;height:calc(20% - 5px);display:grid;grid-template-columns:42% 1fr;align-items:center;gap:12px;text-align:left;background:#fffefa;border:1px solid #d8d7c8;border-left:5px solid #7998ba;border-radius:7px;box-shadow:0 2px #dbd7cc70;padding:2px 3%;transition:top 50ms linear}
+.fallingWord:hover{text-decoration:none;border-color:#487099}
+.fallingWord:last-child{border-left-color:#dba545}
+.puzzleWord{font:600 26px/1.1 "Chalkboard SE","Trebuchet MS",sans-serif;font-size:clamp(15px,calc(50cqi / var(--length)),36px);color:#244773;white-space:nowrap}
+.letterHole{color:#b74d29;padding:0 .08em}
+.clue{font-size:clamp(14px,3cqi,18px);line-height:1.18;font-weight:400}
+#gameMessage{min-height:38px;text-align:center;font-size:16px;padding:6px 0;color:#285491}
+#letters{border:0;margin:0;padding:0;min-width:0}
+#letters div{display:flex;justify-content:center;gap:5px;margin:5px 0}
+#letters button{width:9%;max-width:55px;height:46px;border:1px solid #c6ced4;border-radius:6px;box-shadow:0 2px #c6ced4;background:#fffefa;font-size:21px}
+#letters button:active{background:#d9e6f1;box-shadow:none}
+#letters:disabled{opacity:.5}
+@media(max-width:550px){
+ .gameHead{gap:8px;font-size:15px}.gameHead h2{font-size:22px}
+ #board{height:clamp(400px,52dvh,480px)}
+ .fallingWord{grid-template-columns:1fr;align-content:center;gap:2px;text-align:center;padding:2px 4px}
+ .puzzleWord{font-size:24px}.clue{font-size:13px}#gameMessage{font-size:14px}
+ #letters div{gap:3px}#letters button{flex:1;max-width:9.2%;font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){.fallingWord{transition:none}}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -2357,96 +2372,144 @@ function eligibleWords(){
 function letterChoices(w){
  return [...w].map((letter,i)=>/[a-z]/i.test(letter)?i:-1).filter(i=>i!==-1)
 }
-function chooseLetters(pool,previous=[]){
- const old=new Map(previous.map(item=>[item.id,item.gap]))
- const pick=list=>list[Math.floor(Math.random()*list.length)]
- const fresh=pool.filter(w=>!old.has(db[w].id))
- const result=[]
- while(result.length<Math.min(4,pool.length)){
-   const w=pick(fresh.length?fresh:pool.filter(x=>!result.some(item=>item.id===db[x].id)))
-   const id=db[w].id,indices=letterChoices(w)
-   const gap=pick(indices.length>1?indices.filter(i=>i!==old.get(id)):indices)
-   result.push({id,gap,tries:0})
-   if(fresh.length)fresh.splice(fresh.indexOf(w),1)
- }
- return result
+const GAME_SIZE=12, STACK_SIZE=4
+const speeds={Easy:1600,Normal:1000,Fast:600}
+let gamePool=[],lastGameTick=0,gamePaused=false
+function validDropGame(game,pool){
+ if(!game||!Array.isArray(game.blocks)||!Array.isArray(game.used))return false
+ if(game.used.length>GAME_SIZE||game.blocks.length>STACK_SIZE||game.used.length<game.blocks.length)return false
+ if(!Number.isSafeInteger(game.errors)||game.errors<0||new Set(game.blocks.map(b=>b?.id)).size!==game.blocks.length)return false
+ if(!Number.isFinite(game.wait)||game.wait<0||game.wait>2000)return false
+ const valid=b=>b&&pool.includes(byId.get(b.id))&&letterChoices(byId.get(b.id)).includes(b.gap)
+ return game.used.every(valid)&&game.blocks.every((b,i)=>valid(b)&&game.used.some(u=>u.id===b.id&&u.gap===b.gap)&&
+   Number.isFinite(b.row)&&b.row>=0&&b.row<=STACK_SIZE-i)
 }
-function gameRound(pool,force){
- const previous=state.letterRound
- const valid=Array.isArray(previous)&&previous.length===Math.min(pool.length,4)&&
-   new Set(previous.map(x=>x?.id)).size===previous.length&&previous.every(x=>{
-     const w=byId.get(x?.id)
-     return pool.includes(w)&&letterChoices(w).includes(x.gap)&&
-       [0,1,2,3].includes(x.tries)&&(x.ok===undefined||typeof x.ok==='boolean')
-   })
- if(force||!valid){
-   state.letterRound=chooseLetters(pool,valid?previous:[])
-   save()
- }
- return state.letterRound
+function dropSpeed(){
+ return Object.hasOwn(speeds,state.dropSpeed)?state.dropSpeed:'Easy'
 }
-function playGameWord(i){
- const word=byId.get(state.letterRound[i].id)
- readAloud(word==='read'?'reed':word)
+function changeSpeed(name){
+ if(!Object.hasOwn(speeds,name))return
+ state.dropSpeed=name
+ lastGameTick=Date.now();save()
 }
-function gameTile(item,i){
- const w=byId.get(item.id),pos=item.gap
- const clue=db[w].meaning.replaceAll('’',"'").replace(new RegExp('\\b'+w+'\\b','gi'),'…')
- const field=item.ok===undefined
-  ?'<input id="letter'+i+'" class="oneLetter" inputmode="text" aria-label="Missing letter in word '+(i+1)+'" maxlength="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="tryLetter('+i+',this,event)">'
-  :'<span class="oneLetter '+(item.ok?'rightLetter':'missedLetter')+'">'+w[pos]+'</span>'
- const feedback=item.ok===undefined?(item.tries?'Try again · '+(3-item.tries)+' left':''):
-  item.ok?(state.encouragement===false?'Correct':'✿ '+compliments[i]):'The missing letter is '+w[pos]+'.'
- return '<section class="gameTile"><div class="row"><small>'+(i+1)+'</small><button class="audio" onclick="playGameWord('+i+')" aria-label="Hear word '+(i+1)+'">'+icon+'</button></div>'+
- '<div class="puzzleWord" style="--letters:'+Math.max(8,w.length+1)+'">'+w.slice(0,pos)+field+w.slice(pos+1)+'</div>'+
- '<div class="clue">'+clue+'</div><span class="gameFeedback" role="status">'+feedback+'</span></section>'
-}
-function tryLetter(i,input,event){
- if(event.isComposing||page!=='Word Game')return
- const items=state.letterRound,item=items[i]
- if(!item||item.ok!==undefined)return
- const letter=input.value.toLowerCase()
- input.value=''
- if(!/^[a-z]$/.test(letter))return
- const w=byId.get(item.id)
- const ok=letter===w[item.gap].toLowerCase()
- item.tries++
- if(ok||item.tries===3)item.ok=ok
+function drawBlock(g){
+ const candidates=gamePool.filter(w=>!g.blocks.some(b=>b.id===db[w].id))
+ if(!candidates.length)return
+ const last=new Map(g.used.map((b,i)=>[b.id,i]))
+ const unseen=candidates.filter(w=>!last.has(db[w].id))
+ const pick=xs=>xs[Math.floor(Math.random()*xs.length)]
+ const w=unseen.length?pick(unseen):candidates.sort((a,b)=>last.get(db[a].id)-last.get(db[b].id))[0]
+ const id=db[w].id,previous=g.used[last.get(id)]?.gap
+ const choices=letterChoices(w)
+ const gap=pick(choices.length===1?choices:choices.filter(n=>n!==previous))
+ g.blocks.push({id,gap,row:0})
+ g.used.push({id,gap})
+ g.wait=0
+ paintBoard()
  save()
- let focus=i
- if(item.ok!==undefined){
-   focus=items.findIndex((other,j)=>j>i&&other.ok===undefined)
-   if(focus<0)focus=items.findIndex(other=>other.ok===undefined)
+ sayBlock(g.blocks.length-1)
+}
+function sayBlock(index){
+ const b=state.dropGame.blocks[index]
+ if(!b)return
+ const w=byId.get(b.id)
+ readAloud(w==='read'?'reed':w==='a'?'A':w)
+}
+function gameTile(b,i){
+ const w=byId.get(b.id)
+ const clue=db[w].meaning.replaceAll('’',"'").replace(new RegExp('\\b'+w+'\\b','gi'),'…')
+ const parts=escapeText(w.slice(0,b.gap))+'<span class="letterHole">_</span>'+escapeText(w.slice(b.gap+1))
+ return '<button class="fallingWord" id="fall'+i+'" onclick="sayBlock('+i+')" style="--length:'+Math.max(7,w.length+1)+';top:'+b.row*20+'%"><span class="puzzleWord">'+parts+'</span><span class="clue">'+clue+'</span></button>'
+}
+function paintBoard(){
+ const g=state.dropGame,cleared=g.used.length-g.blocks.length
+ $('#board').innerHTML=g.blocks.map(gameTile).join('')
+ $('#cleared').textContent=cleared+' / '+GAME_SIZE+' cleared'
+ $('#gameProgress').value=cleared
+}
+function gameStep(now=Date.now()){
+ const g=state.dropGame
+ if(!g||page!=='Word Game'||gamePaused||document.hidden){lastGameTick=now;return}
+ const elapsed=Math.min(250,Math.max(0,now-lastGameTick))
+ lastGameTick=now
+ if(g.wait>0){g.wait=Math.max(0,g.wait-elapsed);return}
+ // Oldest block lands at the bottom. Move only the lowest unsettled block.
+ const i=g.blocks.findIndex((b,j)=>b.row<STACK_SIZE-j)
+ if(i!==-1){
+   const b=g.blocks[i]
+   b.row=Math.min(STACK_SIZE-i,b.row+elapsed/speeds[dropSpeed()])
+   $('#fall'+i).style.top=b.row*20+'%'
+   if(b.row===STACK_SIZE-i){
+     g.wait=450
+     if(g.blocks.length===STACK_SIZE)$('#gameMessage').textContent='Clear a word to make room.'
+     save()
+   }
+ }else if(g.used.length<GAME_SIZE&&g.blocks.length<Math.min(STACK_SIZE,gamePool.length)){
+   drawBlock(g)
  }
- showLetters(items,focus)
- if(state.encouragement!==false)readAloud(ok?compliments[i]:item.tries<3?'Try again!':'Good try!',false,ok?'praise':'support')
 }
-function showLetters(items,focus){
- const done=items.filter(x=>x.ok!==undefined).length
- const correct=items.filter(x=>x.ok).length
- const finished=done===items.length
- const summary=finished?correct+' / '+items.length+' correct':done+' / '+items.length+' finished'
- main.innerHTML='<div class="row"><h2>Word Game</h2><small>'+summary+'</small></div>'+
- '<p class="gameHelp">Type one missing letter in each word.</p><div class="letterGrid">'+items.map(gameTile).join('')+'</div>'+
- '<div class="actions"><button class="secondary" onclick="go(&quot;Practice&quot;)">Back to practice</button>'+
- (finished?'<button class="primary" onclick="wordGame(true)">Next in <span class="nextSeconds">5</span>s →</button>':'<small>3 tries per word</small>')+'</div>'
- if(finished){
-   const until=Date.now()+NEXT_DELAY
-   clockHandle=window.setInterval(()=>{$('.nextSeconds').textContent=Math.max(1,Math.ceil((until-Date.now())/1000))},250)
-   advanceTimer=window.setTimeout(()=>{if(page==='Word Game')wordGame(true)},NEXT_DELAY)
- }else if(focus>=0)$('#letter'+focus).focus({preventScroll:true})
+function toggleGame(){
+ gamePaused=!gamePaused
+ lastGameTick=Date.now()
+ $('#pauseGame').textContent=gamePaused?'Resume':'Pause'
+ $('#gameMessage').textContent=gamePaused?'Paused':'Type a missing letter.'
+ $('#letters').disabled=gamePaused
+ if(gamePaused)window.speechSynthesis?.cancel()
+ save()
 }
-function wordGame(force=false){
- stopClock()
- if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
- const pool=eligibleWords()
- if(!pool.length){
-   main.innerHTML='<h2>Word Game</h2><article class="stats"><h2>Let’s learn a word first.</h2><p>Complete a sentence correctly in Practice. Words with mastery above 0.00 and below 1.00 will appear here.</p><button class="primary" onclick="go(&quot;Practice&quot;)">Go to practice →</button></article>'
+function hitLetter(letter){
+ const g=state.dropGame
+ if(page!=='Word Game'||gamePaused||!g?.blocks.length||!(/^[a-z]$/i.test(letter)))return
+ const i=g.blocks.findIndex(b=>byId.get(b.id)[b.gap].toLowerCase()===letter.toLowerCase())
+ if(i<0){
+   g.errors++
+   $('#gameMessage').textContent=letter.toUpperCase()+' · Try another letter.'
+   save()
    return
  }
- const items=gameRound(pool,force)
- showLetters(items,items.findIndex(x=>x.ok===undefined))
+ const [solved]=g.blocks.splice(i,1)
+ const w=byId.get(solved.id)
+ const cleared=g.used.length-g.blocks.length
+ if(cleared===GAME_SIZE){
+   save();finishGame()
+   if(state.encouragement!==false)readAloud('Congratulations!',false,'praise')
+   return
+ }
+ $('#gameMessage').textContent=(state.encouragement===false?'Correct! ':'✿ Well done! ')+w
+ g.wait=350
+ paintBoard()
+ save()
 }
+function finishGame(){
+ stopClock()
+ const errors=state.dropGame.errors
+ main.innerHTML='<article class="stats"><div class="label">Word Game</div><h2>All 12 words cleared!</h2><p>'+errors+' extra '+(errors===1?'guess':'guesses')+'</p><div class="actions"><button onclick="go(&quot;Practice&quot;)">Practice</button><button class="primary" onclick="wordGame(true)">Play again →</button></div></article>'
+}
+function wordGame(restart=false){
+ stopClock()
+ gamePaused=false
+ gamePool=eligibleWords()
+ if(!gamePool.length){
+   main.innerHTML='<h2>Word Game</h2><article class="stats"><h2>Let’s learn a word first.</h2><p>Words with mastery above 0.00 and below 1.00 will appear here.</p><button class="primary" onclick="go(&quot;Practice&quot;)">Go to practice →</button></article>'
+   return
+ }
+ if(restart||!validDropGame(state.dropGame,gamePool)){
+   state.dropGame={blocks:[],used:[],wait:0,errors:0}
+ }
+ const g=state.dropGame
+ if(g.used.length-g.blocks.length===GAME_SIZE)return finishGame()
+ const select='<select aria-label="Speed" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option '+(s===dropSpeed()?'selected':'')+'>'+s+'</option>').join('')+'</select>'
+ const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="hitLetter(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
+ main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="12"></progress><small id="cleared"></small></div><div id="board"></div><div id="gameMessage" role="status">Type a missing letter. Tap a word to hear it.</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
+ if(!g.blocks.length&&g.used.length<GAME_SIZE)drawBlock(g)
+ else{paintBoard();sayBlock(g.blocks.length-1)}
+ lastGameTick=Date.now()
+ clockHandle=window.setInterval(gameStep,50)
+}
+document.addEventListener('keydown',event=>{
+ if(page!=='Word Game'||event.repeat||event.isComposing||event.ctrlKey||event.altKey||event.metaKey||event.target.tagName==='SELECT')return
+ if(/^[a-z]$/i.test(event.key)){event.preventDefault();hitLetter(event.key)}
+})
 function render(play=false){
  if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
  stopClock()
