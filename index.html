@@ -1,5 +1,14 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#244c80">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wordwell">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/wordwell-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/wordwell-192.png">
 <title>Wordwell · Sight words</title>
 <style>
 *{box-sizing:border-box}
@@ -180,7 +189,15 @@ main:has(#daily){max-width:960px}
 @media(max-width:550px){#kidBar strong{font-size:24px}#kidBar button{font-size:15px}}
 #skipAnswer[hidden]{display:block;visibility:hidden;pointer-events:none}
 .studyMinute{margin:18px 0;color:#285491;font-size:clamp(28px,6vw,46px);overflow-wrap:anywhere}
-</style>
+body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+button,select,summary{touch-action:manipulation}
+.tabletTools{margin:28px 0;border-top:1px solid var(--line);padding-top:20px}
+.tabletTools summary{cursor:pointer;color:var(--green)}
+.tabletTools p{font-size:16px}.tabletTools .actions{flex-wrap:wrap}
+#offlineLabel{color:#24634b;font-size:17px}
+@media(pointer:coarse){select,.wordTable button,.hold,#letters button{min-height:44px}.answer.inlineWord{min-width:48px}}
+@media(display-mode:standalone){html{overscroll-behavior-y:contain}#fullscreen{display:none}}
+</style></head><body>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
 <div id="storage" role="alert"></div><main></main><div id="notice" role="status"></div>
@@ -3011,7 +3028,7 @@ document.addEventListener('fullscreenchange',()=>{
 })
 function kidsHeader(){
  const onHome=page==='Home'
- const fs=document.fullscreenEnabled?'<button id="fullscreen" onclick="fullscreen()">'+(document.fullscreenElement?'Exit full screen':'Full screen')+'</button>':''
+ const fs=!isInstalled()&&document.fullscreenEnabled?'<button id="fullscreen" onclick="fullscreen()">'+(document.fullscreenElement?'Exit full screen':'Full screen')+'</button>':''
  return (onHome?'<strong>Wordwell<span>.</span></strong>':holdButton('Home',1.5))+
   (onHome?fs:'<strong>Wordwell<span>.</span></strong>')+(page==='Parents'?'':holdButton('Parents',3))
 }
@@ -3019,9 +3036,75 @@ function homeScreen(){
  const choices=pages.map(name=>'<button onclick="go(this.textContent)">'+name+'</button>').join('')
  main.innerHTML='<h2>Choose an activity</h2><div class="homeGrid">'+choices+'</div>'+menu()+'<small>Choose a unit to practise, or pick up where you left off.</small>'
 }
+// The page is also usable as a single local file, without an install service.
+let installRequest=null
+let offlineLabel='Open the website online to prepare offline lessons.'
+function isInstalled(){
+ return window.navigator?.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches
+}
+function refreshAppLabel(){
+ const label=$('#offlineLabel'),install=$('#installWordwell')
+ if(label)label.textContent=offlineLabel
+ if(install)install.hidden=!installRequest||isInstalled()
+}
+function tabletTools(){
+ return '<section class="tabletTools"><h2>Wordwell on this device</h2>'+
+ '<p id="offlineLabel" role="status">'+offlineLabel+'</p>'+
+ '<small>English speech needs a voice that works on this device. Some voices require internet access.</small>'+
+ '<div class="actions"><button id="installWordwell" class="primary" '+(!installRequest||isInstalled()?'hidden':'')+' onclick="installWordwell()">Install Wordwell</button>'+
+ '<button onclick="reloadWordwell()">Reload for updates</button></div>'+
+ (isInstalled()?'':'<details><summary>Add to Home Screen</summary><p>iPad: Open in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if shown.</p><p>Huawei: Open the browser menu, choose Add to, then Home screen or Desktop. Some devices open a browser shortcut.</p></details>')+
+ '<p>Before switching browsers, apps or devices, download a backup. If your progress is missing in the new app, restore the file there.</p></section>'
+}
+async function installWordwell(){
+ const request=installRequest
+ if(!request)return
+ installRequest=null;refreshAppLabel()
+ try{await request.prompt()}catch{warn('Use the browser menu to add Wordwell to your Home Screen.')}
+}
+function reloadWordwell(){
+ pauseStudy()
+ if(save())window.location.reload()
+}
+window.addEventListener?.('beforeinstallprompt',event=>{
+ event.preventDefault()
+ installRequest=event
+ refreshAppLabel()
+})
+window.addEventListener?.('appinstalled',()=>{
+ installRequest=null
+ refreshAppLabel()
+})
+async function prepareOffline(){
+ if(window.location?.protocol!=='https:')return
+ const worker=window.navigator?.serviceWorker
+ if(!worker||!window.caches){
+   offlineLabel='Offline lessons are not supported in this browser.'
+   refreshAppLabel();return
+ }
+ offlineLabel='Preparing offline lessons…'
+ refreshAppLabel()
+ try{
+   const registration=await worker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+   let timer
+   try{
+     await Promise.race([worker.ready,new Promise((_,reject)=>{
+       timer=window.setTimeout(()=>reject(Error('Offline setup timed out')),20000)
+     })])
+   }finally{window.clearTimeout(timer)}
+   const url=new URL('index.html',registration.scope).href
+   const saved=await window.caches.match(url)
+   if(!saved?.ok)throw Error('No offline copy')
+   offlineLabel='Ready offline · Lessons and games are saved on this device.'
+ }catch{
+   offlineLabel='Offline copy not confirmed. Reopen Wordwell with an internet connection.'
+ }
+ refreshAppLabel()
+}
+
 function parentTools(){
  return '<h2>Settings</h2><label class="encourage">Kids Mode <input type="checkbox" role="switch" '+(kids()?'checked':'')+' onchange="setKids(this.checked)"></label>'+
- encouragementSetting()+audioSettings()+pronunciationSettings()+
+ encouragementSetting()+audioSettings()+pronunciationSettings()+tabletTools()+
  '<h2>Learning records</h2><p>Saved in this browser. Download a copy before changing devices.</p><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div>'
 }
 function setKids(enabled){
@@ -3150,4 +3233,5 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.target.dataset?
  if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();next()}})
 if(kids())page='Home'
 render()
-</script></html>
+prepareOffline()
+</script></body></html>
