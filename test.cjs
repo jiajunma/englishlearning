@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const html = require('node:fs').readFileSync(__dirname+'/index.html','utf8')
 const key='wordwell.progress'
 const audio=[],utterances=[]
-function open(store,src=html){
+function open(store,src=html,home=false){
  let timer=null,automatic=null,delay=null,narrow=false,cancels=0
  const speech={cancel(){cancels++},speak(u){audio.push(u.text);utterances.push(u)}}
  function Utterance(text){this.text=text}
@@ -11,12 +11,14 @@ function open(store,src=html){
  const handlers={}
  const document={querySelector(s){return nodes[s]??={value:"",style:{setProperty(k,v){this[k]=v}},focus(){}}},addEventListener(type,callback){(handlers[type]??=[]).push(callback)}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
- return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {handlers:window.handlers,dayKey,sumGames,dailyReport,changeHistory,cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+ const app=Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
+  `return {getPage:()=>page,kids,setKids,guardClick,protectEnter,startHold,cancelHold,allowPress,gameKey,add,previewWord(w){preview=w;render()},handlers:window.handlers,dayKey,sumGames,dailyReport,changeHistory,cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
-   }}`)(document,{handlers,cancels(){return cancels},narrow(on){narrow=on},matchMedia(q){return {matches:narrow&&q.includes("650px")}},speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
+   }}`)(document,{handlers,cancels(){return cancels},narrow(on){narrow=on},matchMedia(q){return {matches:narrow&&q.includes("650px")}},speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null }},localStorage,speech,Utterance)
+ if(!home&&app.getPage()==='Home')app.go('Practice')
+ return app
 }
 const store={}
 let app=open(store)
@@ -87,7 +89,7 @@ for(const raw of ['{', '{"version":99}']){
 }
 const paused={}
 app=open(paused);for(let i=0;i<5;i++)app.answer();app.checkOnly()
-app=open(paused);app.resume();app.answer()
+app=open(paused);app.advance();app.answer()
 assert.equal(app.state.pos,1)
 assert.equal(app.rec('why').miss,1)
 assert.equal(app.rec('why').mastery,0)
@@ -108,7 +110,7 @@ for(const [k,v,a,t,b,o] of gram.grammarItems)assert(sourceLines.has([b,o,t].join
 gram.grammarNext(true)
 gram=open(practice);gram.go('Grammar')
 assert.equal(gram.state.grammar.pending,false)
-gram.grammarNext();gram.grammarNext(true);gram.grammarNext();gram.grammarNext(true);gram.advance()
+gram.advance();gram.grammarNext(true);gram.advance();gram.grammarNext(true);gram.advance()
 for(let i=0;i<3;i++){
  gram.topic(i)
  let steps=0
@@ -435,7 +437,7 @@ console.log('PASS: sentence replay, input isolation, falling mode, timing and re
 const healthStore={}
 let game=open(healthStore)
 game.go('Level Check');game.beginCheck()
-for(let i=0;i<6;i++)for(let j=0;j<3;j++){game.levelAnswer(true);game.levelAnswer()}
+for(let i=0;i<6;i++)for(let j=0;j<3;j++){game.levelAnswer(true);game.advance()}
 assert.equal(game.state.level.health,0)
 assert.equal(game.state.level.index,6)
 for(let i=0;i<3;i++){
@@ -555,7 +557,7 @@ console.log('PASS: five-second countdown, retry wait, early Next and page change
 
 const gameSave={}
 let letters=open(gameSave)
-assert(letters.node('nav').innerHTML.includes('Word Game'))
+assert(open({},html,true).main.innerHTML.includes('Word Game'))
 letters.go('Word Game')
 assert.equal(letters.eligibleWords().length,0)
 assert(letters.main.innerHTML.includes('Go to practice'))
@@ -936,3 +938,113 @@ assert(!blocked('selectstart',{nodeType:3,parentElement:answerBox}))
 assert(html.includes('-webkit-touch-callout:none'))
 assert(html.includes('body input,body textarea{-webkit-user-select:text;user-select:text}'))
 console.log('PASS: page menu and selection blocked, answer selection allowed')
+
+const kidSave={}
+let kid=open(kidSave,html,true)
+assert.equal(kid.getPage(),'Home')
+assert(kid.kids())
+assert(kid.main.innerHTML.includes('Word Game'))
+assert(kid.node('header').innerHTML.includes('Hold 3s'))
+function hold(name){
+ const btn={dataset:{hold:name},classList:{add(){},remove(){}}}
+ kid.startHold({type:'pointerdown',button:0,pointerId:1,target:{closest:()=>btn},preventDefault(){}})
+}
+function tapAllowed(){
+ let allowed=true
+ const button={dataset:{},closest:()=>null}
+ kid.guardClick({target:{closest:()=>button},preventDefault(){},stopImmediatePropagation(){allowed=false}})
+ return allowed
+}
+now=realNow()
+Date.now=()=>now
+try{
+ hold('Parents');assert.equal(kid.delay(),3000)
+ kid.cancelHold();kid.advance()
+ assert.equal(kid.getPage(),'Home')
+ kid.go('Progress')
+ assert(!kid.main.innerHTML.includes('Restore backup'))
+ hold('Parents');now+=3000;kid.advance()
+ assert.equal(kid.getPage(),'Parents')
+ assert(kid.main.innerHTML.includes('Restore backup'))
+ kid.setKids(false)
+ assert(!open({...kidSave},html,true).kids())
+ kid.setKids(true)
+ assert.equal(open(kidSave,html,true).getPage(),'Home')
+ kid.go('Practice')
+ assert(!kid.main.innerHTML.includes('id="unit"'))
+ assert(!kid.node('header').innerHTML.includes('nav'))
+ now+=1000
+ let prevented=false
+ kid.protectEnter({key:'Enter',repeat:true,target:{tagName:'BUTTON',closest:()=>null},preventDefault(){prevented=true},stopImmediatePropagation(){}})
+ assert(prevented)
+ for(let i=0;i<3;i++){if(tapAllowed())kid.resume();now+=100}
+ assert.equal(kid.state.pos,1)
+ now+=500
+ kid.other()
+ kid.fill(kid.current());kid.node('.answer').oninput()
+ assert(kid.node('#skipAnswer').hidden)
+ kid.checkOnly()
+ assert.equal(kid.state.pending,undefined)
+ assert.equal(kid.rollup(1).answers,0)
+ kid.fill('');kid.node('.answer').oninput()
+ assert(!kid.node('#skipAnswer').hidden)
+ const unknown=kid.current()
+ kid.checkOnly()
+ assert.equal(kid.delay(),60000)
+ assert(kid.main.innerHTML.includes('class="studyMinute" role="status">'+unknown+'<'))
+ assert.equal(kid.node('.studyTime').textContent,'1:00')
+ kid.resume()
+ assert.equal(kid.state.pending,false)
+ now+=20000;kid.tick()
+ assert.equal(kid.node('.studyTime').textContent,'0:40')
+ hold('Home');assert.equal(kid.delay(),1500)
+ now+=1500;kid.advance()
+ assert.equal(kid.getPage(),'Home')
+ now+=80000
+ kid=open(kidSave,html,true)
+ kid.go('Practice')
+ assert.equal(kid.delay(),38500)
+ now+=38500;kid.advance()
+ assert.equal(kid.state.retry,1)
+ assert.equal(kid.state.pending,undefined)
+ assert.equal(kid.current(),unknown)
+ assert.equal(kid.node('.answer').value,'')
+ assert.equal(kid.node('.countdown').textContent,'3:00')
+ kid.fill(unknown);kid.check()
+ assert.equal(kid.rec(unknown).streak,0)
+ assert.equal(kid.rec(unknown).miss,1)
+ assert.equal(kid.rollup(1).answers,1)
+ now+=999;assert(!tapAllowed())
+ now+=1;assert(tapAllowed())
+ kid.resume()
+ kid.fill('abc');kid.node('.answer').oninput()
+ const pausedWord=kid.current()
+ kid.go('Words');kid.previewWord('who');kid.add()
+ assert.equal(kid.current(),pausedWord)
+ assert.equal(kid.node('.answer').value,'abc')
+ kid.go('Grammar')
+ kid.fill('li');kid.node('.answer').oninput()
+ kid.topic(kid.state.grammar.topic)
+ assert.equal(kid.state.grammar.typed,'li')
+ kid.fill('');kid.node('.answer').oninput();kid.grammarNext(true)
+ assert.equal(kid.delay(),60000)
+ now+=60000;kid.advance()
+ assert.equal(kid.state.grammar.retry,1)
+ kid.go('Level Check');kid.beginCheck();kid.levelAnswer(true)
+ assert.equal(kid.delay(),60000)
+ now+=60000;kid.advance()
+ assert.equal(kid.state.level.retry,1)
+ assert.equal(kid.state.level.health,4)
+ kid.state.records.laugh={mastery:.33,streak:1,attempted:true}
+ kid.go('Word Game')
+ assert(kid.main.innerHTML.includes('id="difficulty" disabled'))
+ const b=kid.state.dropGame.blocks[0],letter=b.id[b.gap]
+ kid.gameKey(letter==='a'?'z':'a')
+ kid.gameKey(letter)
+ assert.equal(kid.state.dropGame.blocks.length,1)
+ now+=500;kid.gameKey(letter)
+ assert.equal(kid.state.dropGame.blocks.length,0)
+ kid.toggleGame();kid.go('Word Game')
+ assert.equal(kid.node('#pauseGame').textContent,'Resume')
+}finally{Date.now=realNow}
+console.log('PASS: Kids Mode gates, debounce, 60-second automatic retry, score isolation, progress, paused game and cooldown')

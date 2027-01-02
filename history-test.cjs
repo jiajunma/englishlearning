@@ -13,8 +13,8 @@ if(!phase){
  try{
   for(const zone of ['Asia/Singapore','America/New_York']){
    let failed=false
-   for(const step of ['time-write','time-read','answers','answer-read','games','game-read','restore','restored','late','boundary','hidden','timeout','paused','recover']){
-    const file=step.startsWith('time-')?'time':step.startsWith('restore')?'copy':['late','boundary','hidden','timeout','paused','recover'].includes(step)?step:'activity'
+   for(const step of ['time-write','time-read','answers','answer-read','games','game-read','restore','restored','late','boundary','hidden','timeout','paused','recover','minute-write','minute-read','game-background']){
+    const file=step.startsWith('minute-')?'minute':step==='game-background'?'game-background':step.startsWith('time-')?'time':step.startsWith('restore')?'copy':['late','boundary','hidden','timeout','paused','recover'].includes(step)?step:'activity'
     const result=spawnSync(process.execPath,['--no-warnings','--experimental-webstorage',
       '--localstorage-file='+path.join(dir,zone.split('/')[1]+file),__filename,step,dir],{
        encoding:'utf8',env:{...process.env,TZ:zone}
@@ -35,8 +35,8 @@ async function run(){
  const fire=type=>(handlers[type]??[]).forEach(f=>f({type,target:{tagName:'BUTTON',closest(){return null}}}))
  const document={querySelector(s){return nodes[s]??={value:'',style:{setProperty(){}},focus(){}}},
   addEventListener:on,hasFocus:()=>true,createElement:()=>({click(){}})}
- let ticker
- const window={addEventListener:on,setTimeout(){},clearTimeout(){},setInterval(f,ms){if(ms===250)ticker=f;return ms},clearInterval(ms){if(ms===250)ticker=null}}
+ let ticker,advance
+ const window={addEventListener:on,setTimeout(fn,ms){advance={fn,ms}},clearTimeout(){advance=null},setInterval(f,ms){if(ms===250)ticker=f;return ms},clearInterval(ms){if(ms===250)ticker=null}}
  let time=new Date(2027,2,13,23,59,50).getTime()
  const day1='2027-03-13',day2='2027-03-14'
  if(['answer-read','games'].includes(phase))time=new Date(2027,2,14,10).getTime()
@@ -54,6 +54,32 @@ async function run(){
     answer(text){$('.answer').value=text;check()},type(text){$('.answer').value=text;$('.answer').oninput()},
     board(){return state.dropGame},history(){return state.days},state}`)
  const app=entry(window,document,url,()=>true,()=>{})
+ app.go('Practice')
+ if(phase==='minute-write'){
+  app.other();app.check(true)
+  assert.equal(advance.ms,60000)
+  plus(11000);document.hidden=true;fire('visibilitychange');fire('pagehide')
+  assert.equal(raw().studyLeft,49000)
+ }
+ if(phase==='minute-read'){
+  assert.equal(advance.ms,49000)
+  plus(49000);advance.fn()
+  assert.equal(raw().retry,1)
+  assert.equal(raw().deadline,time+180000)
+  assert.equal(disk()[day1].answers,1)
+  assert.equal(raw().records.why.miss,1)
+ }
+ if(phase==='game-background'){
+  app.other();app.answer(app.current());app.next();app.go('Word Game')
+  const before=JSON.stringify(app.board().blocks)
+  document.hidden=true;fire('visibilitychange');plus(60000)
+  document.hidden=false;fire('visibilitychange')
+  for(let i=0;i<240;i++){plus(50);app.gameStep()}
+  assert.equal(JSON.stringify(app.board().blocks),before)
+  assert.equal(nodes['#pauseGame'].textContent,'Resume')
+  app.toggleGame();plus(200);app.gameStep()
+  assert.notEqual(JSON.stringify(app.board().blocks),before)
+ }
  if(phase==='time-write'){
   fire('pointerdown');plus(6500);fire('pointerdown');app.go('Progress')
   assert.equal(app.history()[day1].active,6500)

@@ -168,6 +168,18 @@ main:has(.dropGame){max-width:960px}
 .rangeEnd input{padding:6px 8px;background:#fffefa;border:1px solid var(--line);border-radius:4px}
 .historyHeader button{color:#285491;font-size:16px}
 main:has(#daily){max-width:960px}
+.hold{touch-action:none;border-bottom:3px solid #c4d6e1;min-width:82px;position:relative;padding:4px}
+.hold small{display:block;font-size:13px}
+.hold.holding:after{content:"";position:absolute;bottom:-3px;left:0;height:3px;background:#285491;animation:holdLine var(--hold) linear forwards}
+@keyframes holdLine{from{width:0}to{width:100%}}
+.homeGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.homeGrid button{background:#fffefa;border:1px solid var(--line);border-radius:8px;min-height:68px;color:var(--green)}
+.homeGrid button:first-child{background:#285491;color:white}
+.homeGrid button:last-child{grid-column:1/-1}
+#kidBar{display:flex;justify-content:space-between;align-items:center;width:100%;gap:4px}
+@media(max-width:550px){#kidBar strong{font-size:24px}#kidBar button{font-size:15px}}
+#skipAnswer[hidden]{display:block;visibility:hidden;pointer-events:none}
+.studyMinute{margin:18px 0;color:#285491;font-size:clamp(28px,6vw,46px);overflow-wrap:anywhere}
 </style>
 
 <header><strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div></header>
@@ -1685,6 +1697,8 @@ function decode(raw){
    if(Number.isSafeInteger(owner.deadline)&&data.version!==5&&owner.deadline>Date.now())owner.deadline+=LIMIT-60000
    if(!Number.isSafeInteger(owner.deadline)||owner.deadline>Date.now()+LIMIT||owner.deadline<=Date.now())delete owner.deadline
    if(!valid(owner.remaining)||owner.remaining>LIMIT)delete owner.remaining
+   if(owner.pending!==false||!valid(owner.studyUntil)||owner.studyUntil>Date.now()+60000)delete owner.studyUntil
+   if(owner.pending!==false||!valid(owner.studyLeft)||owner.studyLeft>60000)delete owner.studyLeft
    if(typeof owner.expired!=='boolean')delete owner.expired
  }
  if((old||data.version<4)&&result.stage===2&&result.pending!==undefined&&result.queue[result.pos]){
@@ -1761,9 +1775,14 @@ function stopClock(){
  clockHandle=null
 }
 function clearEntry(owner){
- delete owner.typed;delete owner.deadline;delete owner.remaining;delete owner.expired;delete owner.retry
+ delete owner.studyUntil;delete owner.studyLeft;delete owner.typed;delete owner.deadline;delete owner.remaining;delete owner.expired;delete owner.retry
+}
+function syncSkip(input){
+ const skip=$('#skipAnswer')
+ if(skip)skip.hidden=!!input.value.trim()
 }
 function remember(owner){
+ syncSkip($('.answer'))
  owner.typed=$('.answer').value.slice(0,40)
  save()
 }
@@ -1803,7 +1822,7 @@ function pauseStudy(){
  if(timeDirty)save()
 }
 function studyEvent(){
- if(document.hidden||page==='Progress'||document.hasFocus?.()===false)return
+ if(document.hidden||['Progress','Home','Parents'].includes(page)||document.hasFocus?.()===false)return
  if(page==='Word Game'&&(gamePaused||!state.dropGame||gameEnded(state.dropGame)))return
  const now=Date.now()
  trackTime(now)
@@ -1927,6 +1946,11 @@ function studyReport(){
 for(const type of ['pointerdown','keydown','input','scroll'])document.addEventListener(type,studyEvent,{passive:true})
 function pauseEntry(){
  const owner=page==='Practice'?state:page==='Level Check'?state.level:page==='Grammar'?state.grammar:null
+ if(owner?.studyUntil!==undefined){
+   owner.studyLeft=Math.max(0,owner.studyUntil-Date.now())
+   delete owner.studyUntil
+   timeDirty=true
+ }
  if(owner?.deadline){
    owner.remaining=Math.min(LIMIT,Math.max(0,owner.deadline-Date.now()))
    delete owner.deadline
@@ -1934,6 +1958,8 @@ function pauseEntry(){
  }
 }
 function pausePage(){
+ cancelHold()
+ if(kids()&&page==='Word Game'&&state.dropGame&&!gameEnded(state.dropGame)&&!gamePaused)toggleGame()
  pauseEntry()
  pauseStudy()
  stopClock()
@@ -1950,7 +1976,7 @@ function resumePage(){
  render();studyEvent()
 }
 document.addEventListener('visibilitychange',()=>document.hidden?pausePage():resumePage())
-window.addEventListener?.('blur',pauseStudy)
+window.addEventListener?.('blur',()=>{cancelHold();pauseStudy();if(kids()&&page==='Word Game'&&!gamePaused&&state.dropGame&&!gameEnded(state.dropGame))toggleGame()})
 window.addEventListener?.('pagehide',pausePage)
 window.addEventListener?.('pageshow',e=>{if(e.persisted)resumePage()})
 window.setInterval(()=>{if(trackTime()||timeDirty)save()},10000)
@@ -1959,6 +1985,31 @@ function finished(owner){
  return owner.pending===true||(owner.pending===false&&owner.retry===2)
 }
 let advanceTimer=null
+function studyingAnswer(owner){
+ return owner.pending===false&&(owner.studyUntil!==undefined||owner.studyLeft!==undefined)
+}
+function minuteClock(owner){
+ if(owner.studyLeft!==undefined){
+   owner.studyUntil=Date.now()+owner.studyLeft
+   delete owner.studyLeft
+   save()
+ }
+ const update=()=>{
+   const seconds=Math.max(0,Math.ceil((owner.studyUntil-Date.now())/1000))
+   $('.studyTime').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ }
+ update()
+ clockHandle=window.setInterval(update,250)
+ advanceTimer=window.setTimeout(()=>{
+   if(!studyingAnswer(owner)||document.hidden)return
+   delete owner.studyUntil
+   if(!retryQuestion(owner)){
+     if(owner===state)next()
+     else if(owner===state.grammar)grammarNext()
+     else levelAnswer()
+   }
+ },Math.max(0,owner.studyUntil-Date.now()))
+}
 function retryQuestion(owner){
  if(owner.pending!==false||(owner.retry||0)>=2)return false
  const retry=(owner.retry||0)+1
@@ -1971,6 +2022,7 @@ function retryQuestion(owner){
  return true
 }
 function clock(owner,onTimeout){
+ if(studyingAnswer(owner)){minuteClock(owner);return}
  if(owner.pending!==undefined){
    $('.primary').focus({preventScroll:true})
    if(finished(owner)){
@@ -1989,6 +2041,7 @@ function clock(owner,onTimeout){
  }
  const input=$('.answer')
  input.value=owner.typed||''
+ syncSkip(input)
  input.oninput=()=>remember(owner)
  input.focus()
  if(!owner.deadline){
@@ -2011,8 +2064,11 @@ function submitEntry(owner,skip){
  const value=norm($('.answer').value).replace(/ +/g,' ')
  const now=Date.now()
  const expired=now>=owner.deadline
+ if(skip&&value){syncSkip($('.answer'));$('.answer').focus();return null}
  if(!skip&&!expired&&!value){$('.answer').focus();return null}
  stopClock()
+ feedbackUntil=now+1000
+ if(skip)owner.studyUntil=now+60000
  owner.expired=expired
  const daily=owner.retry?null:recordResponse(owner,now)
  owner.typed=value.slice(0,40)
@@ -2073,6 +2129,11 @@ function cheer(owner){
  readAloud(encouragement(owner),false,owner.pending?'praise':'support')
 }
 function promptTitle(owner,label,expected){
+ if(studyingAnswer(owner)){
+   const word=db[expected]
+   const gloss=word?'<p>'+word.meaning+'</p>':''
+   return '<div class="row"><span class="label">Look and remember</span><span class="countdown studyTime" role="timer">1:00</span></div><div class="studyMinute" role="status">'+escapeText(expected)+'</div>'+gloss
+ }
  let text=owner.pending===undefined?label:owner.pending?'Correct':owner.expired?'Time’s up':'Check the letters'
  if(owner.pending!==undefined&&state.encouragement!==false){
    text=(owner.pending?'<span class="flower" aria-hidden="true">✿</span> ':'')+encouragement(owner)
@@ -2093,9 +2154,10 @@ function meaning(w){
  return '<p class="hint"><b>Meaning</b> · '+gloss+'</p>'
 }
 function controls(owner,method){
+ if(studyingAnswer(owner))return '<p class="tapHint">'+(owner.retry===2?'Next word':'Try again')+' in one minute</p>'
  const button=owner.pending===undefined?'Check':finished(owner)?'Next →':'Try again'
  const hint=finished(owner)?'Next in <span class="nextSeconds">'+NEXT_DELAY/1000+'</span>s':owner.retry?'Retry '+owner.retry+' of 2':''
- return '<div class="actions">'+(owner.pending===undefined?'<button class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<small>'+hint+'</small>')+
+ return '<div class="actions">'+(owner.pending===undefined?'<button id="skipAnswer" class="secondary" onclick="'+method+'(true)">I don’t know</button>':'<small>'+hint+'</small>')+
  '<button class="primary" onclick="'+method+'()">'+button+'</button></div>'
 }
 function readLine(content,mode,classes='fill'){
@@ -2154,6 +2216,7 @@ function gradeHealth(l){
 }
 function levelAnswer(skip=false){
  const l=state.level,w=levelWord()
+ if(l&&studyingAnswer(l))return
  if(!w)return
  if(l.pending===undefined){
    const elapsed=LIMIT-l.deadline+Date.now()
@@ -2175,7 +2238,7 @@ function levelAnswer(skip=false){
    }
  }
  save();render(l.pending===undefined)
- if(l.pending!==undefined)cheer(l)
+ if(studyingAnswer(l))readAloud(w);else if(l.pending!==undefined)cheer(l)
 }
 function levelCheck(play){
  const l=state.level
@@ -2185,7 +2248,7 @@ function levelCheck(play){
    return
  }
  const w=levelWord(),first=l.phase===1,line=first?prompts[db[w].id][0]:db[w].line
- main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div>'+healthBar(l)+'<article class="stats">'+promptTitle(l,'Complete the sentence',w)+meaning(w)+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
+ main.innerHTML='<div class="checkHead"><h2>Level Check</h2>'+fallingOption()+'<small>'+(l.index+1)+' / '+(first?sample.length:l.right.length)+'</small></div>'+healthBar(l)+'<article class="stats">'+promptTitle(l,'Complete the sentence',w)+(studyingAnswer(l)?'':meaning(w))+challengeLine(line,w,l)+credit(w,first)+tapHint+'</article>'+controls(l,'levelAnswer')
  clock(l,levelAnswer)
  if(play&&l.pending===undefined)levelAudio()
 }
@@ -2246,6 +2309,7 @@ function totals(name){
 }
 function menu(){
  const active=unitName(),[n,total]=totals(active)
+ if(kids()&&page!=='Home')return '<div class="units"><span>'+active+'</span><small>'+n+' / '+total+'</small></div>'
  return '<div class="units"><label for="unit">'+'Unit'+'</label><select id="unit" onchange="choose(this.value)">'+[...unitWords.keys()].map(name=>'<option '+(name===active?'selected ':'')+'value="'+name+'">'+name+' · '+totals(name).join('/')+'</option>').join('')+'</select><progress aria-label="Unit progress" value="'+n+'" max="'+total+'"></progress></div>'
 }
 function unitReport(){
@@ -2261,7 +2325,7 @@ function choose(name){
  if(page==='Practice')pauseEntry()
  const slots=state.sessions??={}
  if(state.queue.length){
-   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,retry:state.retry,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,remaining:state.remaining,expired:state.expired,
+   slots[old]={ids:state.queue.map(w=>db[w].id),pos:state.pos,stage:state.stage,pending:state.pending,studyUntil:state.studyUntil,studyLeft:state.studyLeft,retry:state.retry,newWord:state.newWord,reviewTail:state.reviewTail,typed:state.typed,deadline:state.deadline,remaining:state.remaining,expired:state.expired,
      spelled:state.queue.filter(w=>rec(w).spelled===state.round).map(w=>db[w].id),
      failed:state.queue.filter(w=>rec(w).failed===state.round).map(w=>db[w].id)}
  }
@@ -2275,7 +2339,7 @@ function choose(name){
    const pos=last.ids.slice(0,last.pos).filter(valid).length
    if(pos<ids.length){
      state.queue=ids.map(id=>byId.get(id));state.pos=pos;state.stage=last.stage
-     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,retry:last.retry,newWord:last.newWord,typed:last.typed,deadline:last.deadline,remaining:last.remaining,expired:last.expired})
+     if(ids[pos]===last.ids[last.pos])Object.assign(state,{pending:last.pending,studyUntil:last.studyUntil,studyLeft:last.studyLeft,retry:last.retry,newWord:last.newWord,typed:last.typed,deadline:last.deadline,remaining:last.remaining,expired:last.expired})
      for(const id of ids){
        const r=state.records[id]??={...unseen}
        if(last.spelled.includes(id))r.spelled=state.round
@@ -2489,10 +2553,12 @@ function grammarQuestion(){
 }
 function topic(i){
  const g=state.grammar
+ if(i===g.topic)return
  g.topic=i;clearEntry(g);delete g.id;delete g.pending;save();render()
 }
 function grammarNext(show=false){
  const g=state.grammar,q=grammarQuestion()
+ if(g&&studyingAnswer(g))return
  if(!q)return
  if(retryQuestion(g))return
  if(g.pending!==undefined){clearEntry(g);delete g.pending;delete g.id;save();render();return}
@@ -2506,7 +2572,7 @@ function grammarNext(show=false){
    item.value=g.pending?item.value+.6*(1-item.value):item.value*.35
    item.due=++g.turn+(g.pending?4:2)
  }
- save();render();cheer(g);hearGrammar(true)
+ save();render();if(studyingAnswer(g))readAloud(q[2]);else cheer(g);hearGrammar(true)
 }
 function hearGrammar(append=false){
  const q=grammarQuestion()
@@ -2546,7 +2612,7 @@ function voices(){
 }
 function loadVoices(){
  const field=$('#voices')
- if(!field||page!=='Progress'||typeof Option==='undefined')return
+ if(!field||!['Progress','Parents'].includes(page)||typeof Option==='undefined')return
  field.replaceChildren(new Option('English (UK) · default',''))
  for(const v of voices())field.add(new Option(v.name+' · '+v.lang,v.voiceURI))
  field.value=state.voice||''
@@ -2779,8 +2845,9 @@ function toggleGame(){
  if(gamePaused)pauseStudy();else studyEvent()
  lastGameTick=Date.now()
  $('#pauseGame').textContent=gamePaused?'Resume':'Pause'
- $('#gameMessage').textContent=gamePaused?'Paused':'Type a missing letter.'
+ $('#gameMessage').textContent=gamePaused?'Paused · Choose a speed or resume.':'Type a missing letter.'
  $('#letters').disabled=gamePaused
+ $('#difficulty').disabled=kids()&&!gamePaused
  if(gamePaused)window.speechSynthesis?.cancel()
  save()
 }
@@ -2852,8 +2919,8 @@ function wordGame(restart=false){
  placeLanes(g)
  studyEvent()
  if(isGentle())settleStack(g)
- const select='<select aria-label="Difficulty" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option value="'+s+'" '+(s===dropSpeed()?'selected':'')+'>'+s+' · '+speeds[s].words+'</option>').join('')+'</select>'
- const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="hitLetter(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
+ const select='<select id="difficulty" '+(kids()?'disabled ':'')+'aria-label="Difficulty" onchange="changeSpeed(this.value);this.blur()">'+Object.keys(speeds).map(s=>'<option value="'+s+'" '+(s===dropSpeed()?'selected':'')+'>'+s+' · '+speeds[s].words+'</option>').join('')+'</select>'
+ const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>'<div>'+[...row].map(c=>'<button onclick="gameKey(this.value)" value="'+c+'">'+c+'</button>').join('')+'</div>').join('')
  main.innerHTML='<section class="dropGame"><div class="gameHead"><h2>Word Game</h2>'+select+'<button id="pauseGame" onclick="toggleGame()">Pause</button></div><div class="gameHead"><progress id="gameProgress" max="'+g.target+'"></progress><small id="cleared"></small></div><div class="health" id="wordLives" aria-live="polite"></div><div id="board"></div><div id="gameMessage" role="status">'+(isGentle()?'Type a missing letter. Words stay until you clear them.':'Fill the gap before the word lands!')+'</div><fieldset id="letters" aria-label="Letters">'+keys+'</fieldset></section>'
  if(!g.blocks.length&&g.used.length<g.target)drawBlock(g)
  else{paintBoard();sayBlock(g.blocks.length-1)}
@@ -2862,31 +2929,137 @@ function wordGame(restart=false){
 }
 document.addEventListener('keydown',event=>{
  if(page!=='Word Game'||event.repeat||event.isComposing||event.ctrlKey||event.altKey||event.metaKey||event.target.tagName==='SELECT')return
- if(/^[a-z]$/i.test(event.key)){event.preventDefault();hitLetter(event.key)}
+ if(/^[a-z]$/i.test(event.key)){event.preventDefault();gameKey(event.key)}
 })
+const kids=()=>state.kidsMode!==false
+const pages=['Practice','Word Game','Grammar','Words','Mistakes','Level Check','Progress']
+let held=null,lastPress=-Infinity,feedbackUntil=0,lastLetter=-Infinity,lockedUntil=0
+function holdButton(name,seconds){
+ return '<button class="hold" data-hold="'+name+'" style="--hold:'+seconds+'s">'+name+'<small>Hold '+seconds+'s</small></button>'
+}
+function cancelHold(){
+ if(!held)return
+ window.clearTimeout(held.timer)
+ held.button.classList.remove('holding')
+ held=null
+}
+function startHold(e){
+ const button=e.target.closest?.('[data-hold]')
+ if(!button||held||e.repeat||e.isComposing)return
+ if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return
+ if(e.type==='pointerdown'&&(e.button!==0||e.isPrimary===false))return
+ e.preventDefault()
+ const home=button.dataset.hold==='Home'
+ const item={button,x:e.clientX,y:e.clientY,key:e.key,id:e.pointerId}
+ held=item
+ button.classList.add('holding')
+ item.timer=window.setTimeout(()=>{
+   if(held!==item||document.hidden)return
+   cancelHold()
+   lastPress=Date.now()
+   go(home?'Home':'Parents')
+ },home?1500:3000)
+}
+document.addEventListener('pointerdown',startHold)
+document.addEventListener('keydown',startHold)
+document.addEventListener('pointermove',e=>{
+ if(held&&e.pointerId===held.id&&Math.hypot(e.clientX-held.x,e.clientY-held.y)>18)cancelHold()
+})
+for(const event of ['pointerup','pointercancel','keyup'])document.addEventListener(event,cancelHold)
+function allowPress(now=Date.now()){
+ if(!kids())return true
+ if(now<feedbackUntil||now-lastPress<500)return false
+ lastPress=now
+ return true
+}
+function guardClick(e){
+ const button=e.target.closest?.('button')
+ if(!button||!kids())return
+ if(button.closest('#letters'))return
+ if(button.dataset.hold||!allowPress()){
+   e.preventDefault();e.stopImmediatePropagation()
+ }
+}
+document.addEventListener('click',guardClick,true)
+function protectEnter(e){
+ if(!kids()||e.defaultPrevented||e.target.closest?.('[data-hold]'))return
+ if(e.repeat&&['Enter',' '].includes(e.key)&&e.target.tagName!=='INPUT'){
+   e.preventDefault();e.stopImmediatePropagation();return
+ }
+ if(e.key!=='Enter'||e.isComposing||e.target.tagName==='BUTTON'||e.target.tagName==='SELECT'||e.target.dataset?.read)return
+ if(e.repeat||!allowPress()){e.preventDefault();e.stopImmediatePropagation()}
+}
+document.addEventListener('keydown',protectEnter,true)
+function gameKey(key){
+ if(!kids())return hitLetter(key)
+ const now=Date.now()
+ if(now<lockedUntil||now-lastLetter<180)return
+ lastLetter=now
+ const errors=state.dropGame?.errors
+ hitLetter(key)
+ if(state.dropGame?.errors>errors)lockedUntil=now+500
+}
+async function fullscreen(){
+ try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+ }catch{$('#notice').textContent='Full screen is unavailable. You can keep playing here.'}
+}
+document.addEventListener('fullscreenchange',()=>{
+ const label=$('#fullscreen')
+ if(label)label.textContent=document.fullscreenElement?'Exit full screen':'Full screen'
+})
+function kidsHeader(){
+ const onHome=page==='Home'
+ const fs=document.fullscreenEnabled?'<button id="fullscreen" onclick="fullscreen()">'+(document.fullscreenElement?'Exit full screen':'Full screen')+'</button>':''
+ return (onHome?'<strong>Wordwell<span>.</span></strong>':holdButton('Home',1.5))+
+  (onHome?fs:'<strong>Wordwell<span>.</span></strong>')+(page==='Parents'?'':holdButton('Parents',3))
+}
+function homeScreen(){
+ const choices=pages.map(name=>'<button onclick="go(this.textContent)">'+name+'</button>').join('')
+ main.innerHTML='<h2>Choose an activity</h2><div class="homeGrid">'+choices+'</div>'+menu()+'<small>Choose a unit to practise, or pick up where you left off.</small>'
+}
+function parentTools(){
+ return '<h2>Settings</h2><label class="encourage">Kids Mode <input type="checkbox" role="switch" '+(kids()?'checked':'')+' onchange="setKids(this.checked)"></label>'+
+ encouragementSetting()+audioSettings()+pronunciationSettings()+
+ '<h2>Learning records</h2><p>Saved in this browser. Download a copy before changing devices.</p><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div>'
+}
+function setKids(enabled){
+ state.kidsMode=enabled
+ save();go(enabled?'Home':'Progress')
+}
+
 function render(play=false){
+ cancelHold()
  if(advanceTimer!==null){window.clearTimeout(advanceTimer);advanceTimer=null}
  stopClock()
  if(page!=='Level Check'||!play||!levelWord()||state.level.pending!==undefined)window.speechSynthesis?.cancel()
  $('#notice').textContent=''
  const n=words.filter(w=>rec(w).done).length
- $('nav').innerHTML=['Practice','Word Game','Grammar','Words','Mistakes','Level Check','Progress'].map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
+ if(kids()){
+   $('header').innerHTML='<div id="kidBar">'+kidsHeader()+'</div>'
+   if(page==='Home')return homeScreen()
+   if(page==='Parents'){main.innerHTML=parentTools();loadVoices();return}
+ }else{
+ $('header').innerHTML='<strong>Wordwell<span>.</span></strong><nav></nav><div class="meta"></div>'
+ $('nav').innerHTML=pages.map(p=>'<button class="'+(page===p?'active':'')+'" onclick="go(this.textContent)">'+p+'</button>').join('')
  $('.meta').innerHTML='<progress max="'+words.length+'" value="'+n+'"></progress>'+n+' / '+words.length+' mastered'
- if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · Mastery '+displayScore(preview)+'</div>'+card(preview)+letterBreakdown(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">Practise word</button></div>';introduce();return}
+ }
+ if(preview){main.innerHTML='<article><div class="label">'+courseOf(preview).split(' · ')[0]+' · '+(unitFor.get(preview)||'Word')+' · '+status(preview)+' · Mastery '+displayScore(preview)+'</div>'+card(preview)+letterBreakdown(preview)+'</article><div class="actions"><button onclick="go(page)">← Back</button><button class="primary" onclick="add()">'+(state.stage===2||state.reviewTail?'Resume practice':'Practise word')+'</button></div>';introduce();return}
  if(page==='Word Game')return wordGame()
  if(page==='Grammar')return grammar()
  if(page==='Level Check')return levelCheck(play)
  if(page==='Progress'){
- main.innerHTML='<section class="study" id="daily">'+dailyReport()+'</section>'+studyReport()+letterReport()+'<h2>Settings</h2>'+encouragementSetting()+audioSettings()+pronunciationSettings()+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Three correct whole words in a row earn 1.00. A spelling miss resets the streak and keeps 35% of the whole-word score.</p><p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p><small>Saved in this browser. Take a copy when moving to a new device or website.</small><div class="actions"><button onclick="backup()">Download backup</button><button onclick="document.getElementById(&quot;file&quot;).click()">Restore backup</button><input hidden type="file" id="file" accept=".json" onchange="restore(this.files[0])"></div></article>'+unitReport();loadVoices();return}
+ main.innerHTML='<section class="study" id="daily">'+dailyReport()+'</section>'+studyReport()+letterReport()+(kids()?'':parentTools())+'<article class="stats">'+['Mastered','Review','Learning','New'].map(s=>'<div class="row">'+s+'<b>'+words.filter(w=>status(w)===s).length+'</b></div>').join('')+'<p>Three correct whole words in a row earn 1.00. A spelling miss resets the streak and keeps 35% of the whole-word score.</p><p>'+(state.reviewTail?'20-word review · '+(state.pos+1)+' / 20':(state.recent?.length||0)+' / 20 new words · then a review')+'</p><p>Word bank · '+words.length+' words</p></article>'+unitReport();loadVoices();return}
  if(page!=='Practice'){
  main.innerHTML=browseMenu()+readingMenu()+'<h2>'+page+'</h2>'+notes()+'<div class="filters">'+(page==='Words'?['All','New','Learning','Review','Mastered'].map(s=>'<button class="'+(filter===s?'active':'')+'" onclick="filter=this.textContent;render()">'+s+'</button>').join(''):'Words you have missed, including those mastered later.')+'</div>'+wordTools();$('#lookup').value=queryText;list(queryText);return}
  if(!state.queue.length)start()
  const w=current(),s=state.stage
- if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit above or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
+ if(!w){main.innerHTML=menu()+'<article class="stats"><h2>All '+unitWords.get(unitName()).length+' words mastered.</h2><p>Choose another unit or revisit a word in Words.</p>'+(nextCourse()?'<button class="primary" onclick="choose(nextCourse())">Start '+nextCourse().split(' · ')[0]+' →</button>':'')+'<p></p></article>';return}
  state.records[db[w].id]??={...unseen};state.records[db[w].id].seen=true;save()
  const review=courseOf(w)!==unitName()||(attempted(w)&&state.pending===undefined)
- const task=s?promptTitle(state,'Fill in the blank',w)+meaning(w)+readLine(inlineText(sentence(w),w,state),'practice')+credit(w)+tapHint:'<div class="label">Word &amp; meaning</div>'+card(w)
- const actions=s?controls(state,'practiceAnswer'):'<div class="actions"><button class="secondary" onclick="other()">Go to blanks</button><button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
+ const task=s?promptTitle(state,'Fill in the blank',w)+(studyingAnswer(state)?'':meaning(w))+readLine(inlineText(sentence(w),w,state),'practice')+credit(w)+tapHint:'<div class="label">Word &amp; meaning</div>'+card(w)
+ const actions=s?controls(state,'practiceAnswer'):'<div class="actions">'+(kids()?'<span></span>':'<button class="secondary" onclick="other()">Go to blanks</button>')+'<button class="primary" onclick="next()">'+(state.pos===state.queue.length-1?'Fill in the blanks →':'Next word →')+'</button></div>'
  const steps=state.reviewTail?'Complete the sentences': ['Learn','Complete'].map((x,i)=>'<b class="'+(Boolean(s)===Boolean(i)?'on':'')+'"><i>'+(i+1)+'</i>'+x+'</b>').join('<em></em>')
  main.innerHTML=menu()+'<div class="row"><h2>'+(state.reviewTail?'20-word review':unitName().split(' · ')[1])+'</h2><small>'+(state.reviewTail?'':review?'Review · ':'')+'Word '+(state.pos+1)+' of '+state.queue.length+'</small></div><div class="steps">'+steps+'</div><article>'+task+'</article>'+actions
  checked=state.pending!==undefined
@@ -2895,6 +3068,7 @@ function render(play=false){
  else if(!s)introduce()
 }
 function go(p){
+ if(page===p&&!preview&&p==='Word Game')return
  if(p!==page){
    pauseEntry();pauseStudy()
    browseUnit='';readingFilter='';queryText='';filter='All'
@@ -2917,8 +3091,9 @@ function list(q){
 }
 function add(){
  const w=preview
+ if(state.stage===2||state.reviewTail){go('Practice');return}
  if(courseOf(w)!==unitName())choose(courseOf(w))
- if(state.reviewTail){go('Practice');return}
+ if(state.stage===2||state.reviewTail){go('Practice');return}
  delete state.pending;delete state.newWord;clearEntry(state)
  state.records[db[w].id]={...rec(w)}
  state.queue=[w,...state.queue.filter(x=>x!==w&&!rec(x).done)].slice(0,5)
@@ -2948,10 +3123,10 @@ function check(show=false){
    r.due=state.round+(ok?2:1)
  }
  state.pending=ok
- save();render();cheer(state)
+ save();render();if(studyingAnswer(state))introduce();else cheer(state)
 }
 function next(){
- if(!current())return
+ if(!current()||studyingAnswer(state))return
  if(state.stage&&state.pending===undefined)return check(false)
  if(retryQuestion(state))return
  delete state.pending;clearEntry(state);checked=false
@@ -2973,5 +3148,6 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.target.dataset?
  if(page==='Level Check'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&!e.repeat&&!e.isComposing){e.preventDefault();levelAnswer();return}
  if(page==='Grammar'&&e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat&&!e.isComposing){e.preventDefault();grammarNext();return}
  if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&page==='Practice'&&!['BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();next()}})
+if(kids())page='Home'
 render()
 </script></html>
