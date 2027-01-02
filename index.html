@@ -3,6 +3,8 @@
 <title>Wordwell · Sight words</title>
 <style>
 *{box-sizing:border-box}
+html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body input,body textarea{-webkit-user-select:text;user-select:text}
 body{margin:0;background:#fbf8ed;color:#263b59;font:18px/1.5 "Avenir Next","Trebuchet MS",sans-serif;--green:#265698;--muted:#59677b;--line:#c4d6e1}
 header,nav,.row,.sound,.steps,.actions,.meta{display:flex;align-items:center}
 header,.row,.actions{justify-content:space-between}
@@ -1462,6 +1464,12 @@ swimming|ˈswɪmɪŋ|moving through water using your body|You’ve been swimming
 </script>
 <script>
 const $=s=>document.querySelector(s),main=$('main'),db=Object.create(null)
+// Keep taps and keyboard editing intact while preventing accidental page selection.
+document.addEventListener('contextmenu',event=>event.preventDefault())
+document.addEventListener('selectstart',event=>{
+ const target=event.target.nodeType===3?event.target.parentElement:event.target
+ if(!target?.closest?.('input,textarea'))event.preventDefault()
+})
 const key='wordwell.progress', legacy='wordwell-dolch-1'
 const norm=x=>x.trim().toLowerCase().replaceAll('’',"'")
 const byId=new Map(),spellings=new Set()

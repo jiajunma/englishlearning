@@ -8,14 +8,15 @@ function open(store,src=html){
  const speech={cancel(){cancels++},speak(u){audio.push(u.text);utterances.push(u)}}
  function Utterance(text){this.text=text}
  const nodes={'#words':{textContent:src.split('text/plain">')[1].split('</script>')[0]}}
- const document={querySelector(s){return nodes[s]??={value:"",style:{setProperty(k,v){this[k]=v}},focus(){}}},addEventListener(){}}
+ const handlers={}
+ const document={querySelector(s){return nodes[s]??={value:"",style:{setProperty(k,v){this[k]=v}},focus(){}}},addEventListener(type,callback){(handlers[type]??=[]).push(callback)}}
  const localStorage={getItem(k){return store[k]??null},setItem(k,v){store[k]=v}}
  return Function('document','window','localStorage','speechSynthesis','SpeechSynthesisUtterance',src.split('<script>')[1].split('</script>')[0]+
-  `return {dayKey,sumGames,dailyReport,changeHistory,cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
+  `return {handlers:window.handlers,dayKey,sumGames,dailyReport,changeHistory,cancels(){return window.cancels()},narrow(on){window.narrow(on)},gameBonus,letterBreakdown,recordLetter,eligibleWords,wordGame,letterChoices,gameStep,hitLetter,changeSpeed,toggleGame,dropSpeed,delay(){return window.delay()},advance(){window.advance()},lineEvent,toggleFalling,fallingEnabled,setWho,spokenText,voices,score,grade,displayScore,studyEvent,trackTime,pauseStudy,rollup,list,sortBy(x){wordOrder=x},edits,inlineText,setEncouragement,other,check,tick(){window.tick()},node:$,choose,unitWords,unitName,totals,grammarItems,grammarQuestion,topic,grammarNext,hearGrammar,fill(v){$(".answer").value=v},refs,prompts,db,state,beginCheck,levelAnswer,levelWord,current,rec,status,words,card,encode,decode,save,go,main,
    sentence,speak,checkOnly(){check(true)},resume(){next()},answer(ok=true){
     if(!state.stage)return next()
     for(let i=0;i<(ok?1:3);i++){$('.answer').value=ok?current():'???';next();next()}
-   }}`)(document,{cancels(){return cancels},narrow(on){narrow=on},matchMedia(q){return {matches:narrow&&q.includes("650px")}},speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
+   }}`)(document,{handlers,cancels(){return cancels},narrow(on){narrow=on},matchMedia(q){return {matches:narrow&&q.includes("650px")}},speechSynthesis:speech,setTimeout(fn,ms){automatic=fn;delay=ms;return 2},delay(){return delay},clearTimeout(){automatic=null;delay=null},advance(){const fn=automatic;automatic=null;fn?.()},tick(){timer?.()},setInterval(f){timer=f;return 1},clearInterval(){timer=null}},localStorage,speech,Utterance)
 }
 const store={}
 let app=open(store)
@@ -916,3 +917,22 @@ try{
  assert.equal(journal.state.days[day2].learning.reviews,1)
 }finally{Date.now=realNow}
 console.log('PASS: local dates, active time, daily first tries, mastery, game outcomes, paused time and reload')
+
+const childPage=open({})
+function blocked(type,target){
+ let cancelled=false
+ const e={target,preventDefault(){cancelled=true}}
+ for(const handler of childPage.handlers[type])handler(e)
+ return cancelled
+}
+const answerBox={closest:selector=>selector.includes('input')?answerBox:null}
+const sentencePart={closest:()=>null}
+assert(blocked('contextmenu',sentencePart))
+assert(blocked('contextmenu',answerBox))
+assert(blocked('selectstart',sentencePart))
+assert(blocked('selectstart',{nodeType:3,parentElement:sentencePart}))
+assert(!blocked('selectstart',answerBox))
+assert(!blocked('selectstart',{nodeType:3,parentElement:answerBox}))
+assert(html.includes('-webkit-touch-callout:none'))
+assert(html.includes('body input,body textarea{-webkit-user-select:text;user-select:text}'))
+console.log('PASS: page menu and selection blocked, answer selection allowed')
